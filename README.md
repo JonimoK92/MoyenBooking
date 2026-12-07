@@ -6,12 +6,20 @@ Mini-application de réservation de salles (projet du module Tests logiciels).
 
 Le schéma PostgreSQL se trouve dans [`backend/db/schema.sql`](backend/db/schema.sql). Il nécessite PostgreSQL 13 ou plus récent et l'extension `btree_gist` (créée par le script). Le script est idempotent : on peut le relancer sans erreur.
 
-Appliquer le schéma (base de développement puis base de test) :
+### Appliquer le schéma
+
+Aucun client `psql` n'est nécessaire : le script utilise le module Node `pg` du backend.
+
+1. Copier `backend/.env.example` en `backend/.env` et renseigner `DATABASE_URL` et `DATABASE_TEST_URL` (le fichier `.env` est ignoré par Git : ne jamais le commiter).
+2. Depuis le dossier `backend` :
 
 ```bash
-psql "$DATABASE_URL" -f backend/db/schema.sql
-psql "$DATABASE_TEST_URL" -f backend/db/schema.sql
+npm install
+npm run db:schema        # base de développement (DATABASE_URL)
+npm run db:schema:test   # base de test (DATABASE_TEST_URL)
 ```
+
+`db:schema:test` refuse de s'exécuter si `DATABASE_TEST_URL` est absente, pointe vers la même base que `DATABASE_URL`, ou si le nom de la base ne se termine pas par `_test`.
 
 Tables :
 
