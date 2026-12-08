@@ -1,9 +1,12 @@
 import { Router, type Request } from "express";
 import "../types/express";
 import { HttpError } from "../errors";
-import type { Booking } from "../repositories/bookingRepository";
-import type { BookingService } from "../services/bookingService";
-import { availabilityQuerySchema, createBookingSchema } from "../validation/bookings";
+import type { BookingService, BookingView } from "../services/bookingService";
+import {
+  availabilityQuerySchema,
+  bookingIdParamsSchema,
+  createBookingSchema,
+} from "../validation/bookings";
 
 function requireUserId(request: Request): string {
   const userId = request.user?.id;
@@ -13,7 +16,7 @@ function requireUserId(request: Request): string {
   return userId;
 }
 
-function toBookingResponse(booking: Booking) {
+function toBookingResponse(booking: BookingView) {
   return {
     id: booking.id,
     roomId: booking.roomId,
@@ -21,10 +24,12 @@ function toBookingResponse(booking: Booking) {
     startAt: booking.startAt.toISOString(),
     endAt: booking.endAt.toISOString(),
     createdAt: booking.createdAt.toISOString(),
+    cancelledAt: booking.cancelledAt ? booking.cancelledAt.toISOString() : null,
+    status: booking.status,
   };
 }
 
-/** Booking routes; must be mounted behind the authenticate middleware. */
+/** Routes des réservations ; à monter derrière le middleware authenticate. */
 export function createBookingRouter(service: BookingService): Router {
   const router = Router();
 
@@ -41,12 +46,25 @@ export function createBookingRouter(service: BookingService): Router {
     });
   });
 
+  router.get("/me", async (request, response) => {
+    const bookings = await service.listUserBookings(requireUserId(request));
+    response.status(200).json(bookings.map(toBookingResponse));
+  });
+
   router.post("/", async (request, response) => {
     const userId = requireUserId(request);
     const body = createBookingSchema.parse(request.body);
     const booking = await service.bookRoom(userId, body.roomId, body);
 
     response.status(201).json(toBookingResponse(booking));
+  });
+
+  router.delete("/:bookingId", async (request, response) => {
+    const userId = requireUserId(request);
+    const { bookingId } = bookingIdParamsSchema.parse(request.params);
+    const booking = await service.cancelBooking(userId, bookingId);
+
+    response.status(200).json(toBookingResponse(booking));
   });
 
   return router;

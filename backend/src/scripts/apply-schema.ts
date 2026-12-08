@@ -2,12 +2,12 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { createDatabasePool, getDatabaseUrl, getTestDatabaseUrl } from "../config/database";
 
-// Works from both src/scripts (tsx) and dist/scripts (compiled).
+// Fonctionne depuis src/scripts (tsx) comme depuis dist/scripts (compilé).
 const schemaPath = path.resolve(__dirname, "../../db/schema.sql");
 
 async function applySchema(): Promise<void> {
   const useTestDatabase = process.argv.includes("--test");
-  // getTestDatabaseUrl refuses a test URL that is not distinct and does not end in _test.
+  // getTestDatabaseUrl refuse une URL de test qui n'est pas distincte ou ne finit pas par _test.
   const connectionString = useTestDatabase ? getTestDatabaseUrl() : getDatabaseUrl();
   const targetName = useTestDatabase ? "DATABASE_TEST_URL" : "DATABASE_URL";
 

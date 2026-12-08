@@ -67,13 +67,44 @@ Réserve une salle pour l'utilisateur connecté. Corps : `{ "roomId": "<uuid>", 
 
 | Code | Cas |
 |---|---|
-| 201 | Réservation créée : `{ "id", "roomId", "roomName", "startAt", "endAt", "createdAt" }` |
+| 201 | Réservation créée (format décrit ci-dessous, `status` vaut `upcoming`) |
 | 400 `VALIDATION_ERROR` | Corps invalide (UUID, dates sans fuseau, fin ≤ début, champ inconnu comme `userId`) |
 | 400 `SLOT_IN_PAST` | Le créneau ne commence pas dans le futur |
 | 401 `UNAUTHENTICATED` | Jeton absent ou invalide |
 | 404 `ROOM_NOT_FOUND` | Salle inexistante |
 | 409 `SLOT_UNAVAILABLE` | Le créneau chevauche une réservation active de la salle |
 | 413 | Corps de plus de 10 ko |
+
+### Format d'une réservation
+
+```json
+{
+  "id": "<uuid>", "roomId": "<uuid>", "roomName": "Salle Turing",
+  "startAt": "2030-01-02T10:00:00.000Z", "endAt": "2030-01-02T11:00:00.000Z",
+  "createdAt": "...", "cancelledAt": null, "status": "upcoming"
+}
+```
+
+`status` est calculé au moment de la requête : `cancelled` (annulée), `past` (fin ≤ maintenant), `ongoing` (en cours) ou `upcoming` (à venir).
+
+### `GET /api/bookings/me` (authentifiée)
+
+Renvoie `200` avec la liste des réservations **de l'utilisateur connecté uniquement** (passées, en cours, à venir et annulées), de la plus récente à la plus ancienne selon la date de début.
+
+### `DELETE /api/bookings/:bookingId` (authentifiée)
+
+Annule une réservation de l'utilisateur connecté. L'annulation renseigne `cancelledAt` : la réservation reste dans l'historique et le créneau redevient disponible.
+
+| Code | Cas |
+|---|---|
+| 200 | Réservation annulée (`status` vaut `cancelled`) |
+| 400 `VALIDATION_ERROR` | Identifiant qui n'est pas un UUID |
+| 401 `UNAUTHENTICATED` | Jeton absent ou invalide |
+| 404 `BOOKING_NOT_FOUND` | Réservation inexistante **ou appartenant à un autre utilisateur** (son existence n'est pas révélée) |
+| 409 `BOOKING_ALREADY_CANCELLED` | Réservation déjà annulée |
+| 409 `BOOKING_ALREADY_STARTED` | Réservation commencée ou passée |
+
+Le contrôle du propriétaire, de l'état « non annulée » et de l'état « pas encore commencée » se fait dans une seule requête `UPDATE` conditionnelle : deux annulations simultanées de la même réservation ne peuvent pas réussir toutes les deux.
 
 ## Tests
 

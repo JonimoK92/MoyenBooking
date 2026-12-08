@@ -6,8 +6,8 @@ import { createDatabasePool, getTestDatabaseUrl } from "../../src/config/databas
 const schemaPath = path.resolve(__dirname, "../../db/schema.sql");
 
 /**
- * Connects to DATABASE_TEST_URL only, double-checks that the connected database is a
- * *_test database, then applies the schema. Never points at the development database.
+ * Se connecte uniquement à DATABASE_TEST_URL, revérifie que la base connectée est une
+ * base *_test, puis applique le schéma. Ne vise jamais la base de développement.
  */
 export async function connectTestDatabase(): Promise<Pool> {
   const pool = createDatabasePool(getTestDatabaseUrl());

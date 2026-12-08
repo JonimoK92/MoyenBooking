@@ -3,7 +3,7 @@ import { ZodError } from "zod";
 import { HttpError } from "../errors";
 
 function getClientErrorStatus(error: unknown): number | null {
-  // body-parser errors (invalid JSON, payload too large) carry a 4xx status.
+  // Les erreurs de body-parser (JSON invalide, corps trop volumineux) portent un statut 4xx.
   if (typeof error === "object" && error !== null && "status" in error) {
     const status = (error as { status: unknown }).status;
     if (typeof status === "number" && status >= 400 && status < 500) {
@@ -18,7 +18,7 @@ export const notFoundHandler: RequestHandler = (_request, _response, next) => {
   next(new HttpError(404, "NOT_FOUND", "Ressource introuvable."));
 };
 
-/** Renders every error as { error: { code, message } } without leaking internal details. */
+/** Rend toute erreur sous la forme { error: { code, message } } sans divulguer de détail interne. */
 export const errorHandler: ErrorRequestHandler = (error, _request, response, _next) => {
   if (error instanceof HttpError) {
     response.status(error.status).json({ error: { code: error.code, message: error.message } });

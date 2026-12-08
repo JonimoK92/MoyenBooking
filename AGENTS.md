@@ -4,7 +4,7 @@
 
 - Build a small room-booking application for a software-testing school project. Keep the requested features and prioritize correctness, testability, and clear documentation over extra functionality.
 - Follow KISS, YAGNI, and DRY. Do not introduce microservices, hexagonal architecture, or dependencies without a concrete need.
-- Use English for source files, identifiers, and code. Use French for the user interface and school-project documentation.
+- Use English for identifiers and code. Write code comments, test names (`describe`/`it`), the user interface, and school-project documentation in French.
 - Do not copy source code from SolsticeBank; use only its general architectural practices as reference.
 - Do not commit or push changes unless explicitly authorized.
 
