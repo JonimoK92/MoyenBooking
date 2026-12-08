@@ -27,4 +27,63 @@ Tables :
 - `rooms` : salles (nom, capacité, équipements). La disponibilité n'est pas stockée : elle est calculée à partir des réservations actives.
 - `bookings` : réservations. Les créneaux sont semi-ouverts `[début, fin)` : 10h-11h et 11h-12h ne se chevauchent pas. Une annulation renseigne `cancelled_at` (la réservation reste dans l'historique et libère le créneau).
 
-Règle anti-chevauchement : la contrainte `bookings_no_overlap` (`EXCLUDE USING gist`) interdit, dans PostgreSQL lui-même, deux réservations actives qui se chevauchent sur la même salle. Elle protège aussi contre les requêtes simultanées ; la violation lève l'erreur SQLSTATE `23P01`, que l'API traduira en HTTP 409. Le refus des créneaux dans le passé est vérifié côté serveur (une contrainte `CHECK` ne peut pas utiliser `now()`).
+Règle anti-chevauchement : la contrainte `bookings_no_overlap` (`EXCLUDE USING gist`) interdit, dans PostgreSQL lui-même, deux réservations actives qui se chevauchent sur la même salle. Elle protège aussi contre les requêtes simultanées ; la violation lève l'erreur SQLSTATE `23P01`, que l'API traduit en HTTP 409. Le refus des créneaux dans le passé est vérifié côté serveur (une contrainte `CHECK` ne peut pas utiliser `now()`).
+
+## Variables d'environnement (`backend/.env`)
+
+| Variable | Rôle |
+|---|---|
+| `PORT` | Port d'écoute de l'API (3000 par défaut). |
+| `DATABASE_URL` | Base PostgreSQL de développement. |
+| `DATABASE_TEST_URL` | Base PostgreSQL de test : différente de `DATABASE_URL`, nom terminé par `_test`. |
+| `JWT_SECRET` | Secret de signature des jetons, 32 caractères minimum. L'API refuse de démarrer sans lui. |
+
+## Authentification et session
+
+- L'API utilise des **jetons JWT** signés en HS256 avec `JWT_SECRET`, transmis dans l'en-tête `Authorization: Bearer <jeton>`. Le jeton contient l'identifiant de l'utilisateur (`sub`) et expire au bout d'une heure.
+- L'identité de l'utilisateur vient **uniquement** du jeton vérifié, jamais du corps ni des paramètres de la requête (un champ `userId` envoyé par le client est refusé).
+- Seul l'algorithme HS256 est accepté : un jeton non signé (`alg: none`), signé avec un autre secret, expiré ou dont le `sub` n'est pas un UUID est refusé (401).
+- Les jetons sont sans état côté serveur : la déconnexion consiste à supprimer le jeton côté client ; il reste techniquement valide jusqu'à son expiration (1 h).
+- Aucun cookie d'authentification n'est utilisé : le navigateur n'envoie jamais le jeton tout seul, il n'y a donc pas de risque CSRF à couvrir.
+- Les routes d'inscription et de connexion (fonctionnalités 1 et 2) produiront ce jeton avec `signAccessToken` (`backend/src/auth/tokens.ts`).
+
+## API
+
+Toutes les erreurs ont la forme `{ "error": { "code": "...", "message": "..." } }` ; les erreurs de validation ajoutent `details`. Les erreurs internes renvoient un message générique (500) sans détail technique.
+
+Les dates sont au format ISO 8601 **avec fuseau horaire** (`2030-01-02T10:00:00Z` ou `2030-01-02T11:00:00+01:00`).
+
+### `GET /api/health`
+
+Renvoie `200 { "status": "ok" }`.
+
+### `GET /api/bookings/availability?roomId=&startAt=&endAt=` (authentifiée)
+
+Indique si la salle est libre sur le créneau : `200 { "roomId", "startAt", "endAt", "available": true|false }`.
+
+### `POST /api/bookings` (authentifiée)
+
+Réserve une salle pour l'utilisateur connecté. Corps : `{ "roomId": "<uuid>", "startAt": "<date>", "endAt": "<date>" }`.
+
+| Code | Cas |
+|---|---|
+| 201 | Réservation créée : `{ "id", "roomId", "roomName", "startAt", "endAt", "createdAt" }` |
+| 400 `VALIDATION_ERROR` | Corps invalide (UUID, dates sans fuseau, fin ≤ début, champ inconnu comme `userId`) |
+| 400 `SLOT_IN_PAST` | Le créneau ne commence pas dans le futur |
+| 401 `UNAUTHENTICATED` | Jeton absent ou invalide |
+| 404 `ROOM_NOT_FOUND` | Salle inexistante |
+| 409 `SLOT_UNAVAILABLE` | Le créneau chevauche une réservation active de la salle |
+| 413 | Corps de plus de 10 ko |
+
+## Tests
+
+Depuis le dossier `backend` :
+
+```bash
+npm test          # tests unitaires (TU), sécurité (TS) et intégration HTTP sans base (TI01)
+npm run test:db   # tests d'intégration sur la base de test PostgreSQL (TI30 et suivants)
+```
+
+`npm test` n'a besoin d'aucune base de données. `npm run test:db` exige `DATABASE_URL` et `DATABASE_TEST_URL` dans `backend/.env` ; avant toute écriture, il vérifie que la base de test est distincte, que son nom se termine par `_test` (dans l'URL et via `current_database()`), applique le schéma puis vide les tables `bookings`, `rooms` et `users` de cette base uniquement. **Ne jamais pointer `DATABASE_TEST_URL` vers une base contenant des données à conserver.**
+
+Numérotation des cas : TU (unitaires), TI (intégration), TP (performance), TS (sécurité). Plages réservées par fonctionnalité : 01-29 pour les fonctionnalités 1 et 2, 30-59 pour les fonctionnalités 4 et 5, 60 et plus pour la fonctionnalité 3.

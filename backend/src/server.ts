@@ -1,9 +1,11 @@
+import { getJwtSecret } from "./config/auth";
 import { createDatabasePool } from "./config/database";
 import { createApp } from "./app";
 
 const port = Number(process.env.PORT ?? 3000);
 
 async function startServer(): Promise<void> {
+  const jwtSecret = getJwtSecret();
   const databasePool = createDatabasePool();
 
   try {
@@ -13,12 +15,12 @@ async function startServer(): Promise<void> {
     throw error;
   }
 
-  createApp().listen(port, () => {
+  createApp({ db: databasePool, jwtSecret }).listen(port, () => {
     console.log(`MoyenBooking API listening on port ${port}`);
   });
 }
 
 void startServer().catch((error: unknown) => {
-  console.error("Unable to connect to PostgreSQL:", error);
+  console.error("Unable to start the API:", error);
   process.exitCode = 1;
 });
