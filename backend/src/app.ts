@@ -8,7 +8,7 @@ import { createBookingService } from "./services/bookingService";
 export interface AppDependencies {
   db: Queryable;
   jwtSecret: string;
-  /** Clock used for business rules; injectable for deterministic tests. */
+  /** Horloge utilisée par les règles métier ; injectable pour des tests déterministes. */
   now?: () => Date;
 }
 

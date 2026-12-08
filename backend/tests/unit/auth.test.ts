@@ -5,14 +5,14 @@ import { generateTestSecret } from "../helpers/app";
 
 const secret = generateTestSecret();
 
-describe("Access tokens and JWT configuration", () => {
-  it("TU42 returns the user id carried by a token it signed", () => {
+describe("Jetons d'accès et configuration JWT", () => {
+  it("TU42 renvoie l'identifiant utilisateur porté par un jeton qu'il a signé", () => {
     const userId = randomUUID();
 
     expect(verifyAccessToken(signAccessToken(userId, secret), secret)).toBe(userId);
   });
 
-  it("TU43 rejects a JWT secret shorter than 32 characters", () => {
+  it("TU43 refuse un secret JWT de moins de 32 caractères", () => {
     expect(() => getJwtSecret({ JWT_SECRET: "too-short" })).toThrow(
       "JWT_SECRET must be at least 32 characters long.",
     );

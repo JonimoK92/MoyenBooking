@@ -1,4 +1,4 @@
-// Adds the authenticated user, set only by the authenticate middleware, to Express requests.
+// Ajoute aux requêtes Express l'utilisateur authentifié, renseigné uniquement par le middleware authenticate.
 declare global {
   namespace Express {
     interface Request {
