@@ -10,8 +10,11 @@ Le schéma PostgreSQL se trouve dans [`backend/db/schema.sql`](backend/db/schema
 
 Aucun client `psql` n'est nécessaire : le script utilise le module Node `pg` du backend.
 
-1. Copier `backend/.env.example` en `backend/.env` et renseigner `DATABASE_URL` et `DATABASE_TEST_URL` (le fichier `.env` est ignoré par Git : ne jamais le commiter).
-2. Depuis le dossier `backend` :
+1. Créer deux bases PostgreSQL vides, par exemple avec pgAdmin ou en SQL : `CREATE DATABASE moyenbooking;` puis `CREATE DATABASE moyenbooking_test;`.
+2. Copier `backend/.env.example` en `backend/.env` (ce fichier est ignoré par Git : ne jamais le commiter), puis renseigner :
+   - `DATABASE_URL` et `DATABASE_TEST_URL`, les adresses des deux bases. Pour un PostgreSQL local sans SSL, retirer `?sslmode=require` ;
+   - `JWT_SECRET`, avec le résultat de `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`.
+3. Depuis le dossier `backend` :
 
 ```bash
 npm install
@@ -23,6 +26,18 @@ npm run db:seed          # salles de départ dans la base de développement
 `db:schema:test` refuse de s'exécuter si `DATABASE_TEST_URL` est absente, pointe vers la même base que `DATABASE_URL`, ou si le nom de la base ne se termine pas par `_test`.
 
 `db:seed` ajoute les cinq salles de [`backend/db/seed.sql`](backend/db/seed.sql). Sans cette étape, la liste des salles est vide. On peut relancer la commande : une salle qui existe déjà n'est ni dupliquée ni modifiée.
+
+### Démarrer l'application
+
+Lancer l'API dans un premier terminal, depuis le dossier `backend` :
+
+```bash
+npm run dev      # API sur http://localhost:3000
+```
+
+Puis lancer l'interface dans un second terminal (voir [Frontend](#frontend)), ouvrir `http://localhost:5173` et créer un compte.
+
+### Contenu du schéma
 
 Tables :
 
