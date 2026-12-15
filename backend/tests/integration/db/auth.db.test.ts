@@ -44,9 +44,10 @@ describe("Inscription et connexion (base de test PostgreSQL)", () => {
   it("TI11 refuse un e-mail déjà utilisé, même avec une casse différente", async () => {
     await request(app).post("/api/auth/register").send(validRegistration);
 
+    // Nom d'utilisateur différent : seule l'unicité de l'e-mail (insensible à la casse) doit échouer.
     const response = await request(app)
       .post("/api/auth/register")
-      .send({ ...validRegistration, email: "alice@example.com" });
+      .send({ ...validRegistration, username: "alice2", email: "ALICE@example.com" });
 
     expect(response.status).toBe(409);
     expect(response.body.error.code).toBe("EMAIL_ALREADY_USED");

@@ -151,18 +151,24 @@ describe("Réserver une salle (base de test PostgreSQL)", () => {
     expect(after.body.available).toBe(false);
   });
 
-  it("TI39 n'accepte qu'une seule de 10 demandes simultanées sur le même créneau", async () => {
-    const otherUsers = await Promise.all(
-      Array.from({ length: 9 }, (_, index) => insertUser(pool, `user${index}`)),
-    );
-    const tokens = [token, ...otherUsers.map((id) => signAccessToken(id, TEST_JWT_SECRET))];
+  // Dix allers-retours HTTP + SQL simultanés sur un seul pool : le délai par défaut de Jest (5 s)
+  // est dépassé quand les suites tournent ensemble ; ce test de concurrence en demande davantage.
+  it(
+    "TI39 n'accepte qu'une seule de 10 demandes simultanées sur le même créneau",
+    async () => {
+      const otherUsers = await Promise.all(
+        Array.from({ length: 9 }, (_, index) => insertUser(pool, `user${index}`)),
+      );
+      const tokens = [token, ...otherUsers.map((id) => signAccessToken(id, TEST_JWT_SECRET))];
 
-    const responses = await Promise.all(
-      tokens.map((bearerToken) => book({ roomId, ...slot(10, 11) }, bearerToken)),
-    );
-    const statuses = responses.map((response) => response.status).sort();
+      const responses = await Promise.all(
+        tokens.map((bearerToken) => book({ roomId, ...slot(10, 11) }, bearerToken)),
+      );
+      const statuses = responses.map((response) => response.status).sort();
 
-    expect(statuses).toEqual([201, 409, 409, 409, 409, 409, 409, 409, 409, 409]);
-    expect(await countActiveBookings()).toBe(1);
-  });
+      expect(statuses).toEqual([201, 409, 409, 409, 409, 409, 409, 409, 409, 409]);
+      expect(await countActiveBookings()).toBe(1);
+    },
+    15_000,
+  );
 });
