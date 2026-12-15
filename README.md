@@ -49,13 +49,67 @@ Pourquoi `ON CONFLICT` plutôt que d'intercepter l'erreur `23P01` : `pool.query`
 - Seul l'algorithme HS256 est accepté : un jeton non signé (`alg: none`), signé avec un autre secret, expiré ou dont le `sub` n'est pas un UUID est refusé (401).
 - Les jetons sont sans état côté serveur : la déconnexion consiste à supprimer le jeton côté client ; il reste techniquement valide jusqu'à son expiration (1 h).
 - Aucun cookie d'authentification n'est utilisé : le navigateur n'envoie jamais le jeton tout seul, il n'y a donc pas de risque CSRF à couvrir.
-- Les routes d'inscription et de connexion (fonctionnalités 1 et 2) produiront ce jeton avec `signAccessToken` (`backend/src/auth/tokens.ts`).
+- Les routes d'inscription et de connexion (fonctionnalités 1 et 2) produisent ce jeton avec `signAccessToken` (`backend/src/auth/tokens.ts`).
+- Les mots de passe sont hachés avec **bcrypt** (module `bcryptjs`, coût 10) : seul le hash est stocké, jamais le mot de passe en clair. Un hash corrompu ou inconnu est traité comme un échec de connexion, pas comme une erreur serveur.
+- À la connexion, l'erreur `401 INVALID_CREDENTIALS` est **identique** que l'e-mail soit inconnu ou que le mot de passe soit faux (une comparaison bcrypt est même effectuée sur un hash factice quand l'e-mail est inconnu), pour empêcher l'énumération de comptes.
+
+## Frontend
+
+Application React + Vite dans [`frontend/`](frontend). Elle consomme l'API via un module partagé (`src/api/client.ts`) qui ajoute le jeton JWT de la session à chaque requête et traduit les erreurs `{ error: { code, message } }` en messages affichables.
+
+```bash
+cd frontend
+npm install
+npm run dev      # interface de développement (http://localhost:5173 par défaut)
+```
+
+L'URL de l'API se règle avec `VITE_API_URL` (fichier `frontend/.env`, par exemple `VITE_API_URL=http://localhost:3000`) ; par défaut `http://localhost:3000`.
+
+L'interface couvre les fonctionnalités 1 à 5 : inscription et connexion (`src/pages/SignupPage.tsx`, `src/pages/LoginPage.tsx`), liste des salles avec filtres capacité et équipement (`src/pages/RoomsPage.tsx`), réservation d'un créneau avec vérification puis étape de confirmation (`src/pages/BookingPage.tsx`), et historique des réservations avec annulation (`src/pages/MyBookingsPage.tsx`). La barre de navigation est un composant partagé (`src/components/NavBar.tsx`) ; les accès API passent par `src/api/`.
+
+La session (jeton + profil) est conservée dans le `localStorage` ; la déconnexion supprime le jeton côté client (il reste valide côté serveur jusqu'à son expiration, 1 h).
 
 ## API
 
 Toutes les erreurs ont la forme `{ "error": { "code": "...", "message": "..." } }` ; les erreurs de validation ajoutent `details`. Les erreurs internes renvoient un message générique (500) sans détail technique.
 
 Les dates sont au format ISO 8601 **avec fuseau horaire** (`2030-01-02T10:00:00Z` ou `2030-01-02T11:00:00+01:00`).
+
+### `POST /api/auth/register` (publique)
+
+Crée un compte. Corps : `{ "username": "alice", "email": "alice@example.com", "password": "..." }`.
+
+| Code | Cas |
+|---|---|
+| 201 | Compte créé ; renvoie `{ "token", "user": { "id", "username", "email" } }` (jamais le hash) |
+| 400 `VALIDATION_ERROR` | Corps invalide : nom d'utilisateur hors 3-50 caractères, e-mail malformé, mot de passe hors 8-72 caractères, champ inconnu |
+| 409 `EMAIL_ALREADY_USED` | Un compte existe déjà avec cette adresse (unicité insensible à la casse) |
+| 409 `USERNAME_ALREADY_USED` | Nom d'utilisateur déjà pris |
+| 413 | Corps de plus de 10 ko |
+
+### `POST /api/auth/login` (publique)
+
+Connecte un utilisateur. Corps : `{ "email": "alice@example.com", "password": "..." }`.
+
+| Code | Cas |
+|---|---|
+| 200 | Connexion réussie ; renvoie `{ "token", "user": { "id", "username", "email" } }` |
+| 400 `VALIDATION_ERROR` | Corps invalide |
+| 401 `INVALID_CREDENTIALS` | E-mail inconnu **ou** mot de passe erroné (même message dans les deux cas) |
+
+Le jeton renvoyé s'utilise ensuite dans l'en-tête `Authorization: Bearer <jeton>` sur les routes authentifiées.
+
+### `GET /api/rooms` (authentifiée)
+
+Liste les salles, triées par nom. Filtres facultatifs : `?minCapacity=12` (capacité minimale) et `?amenity=vidéoprojecteur` (équipement exact).
+
+| Code | Cas |
+|---|---|
+| 200 | Tableau de salles : `{ "id", "name", "capacity", "amenities": [] }` |
+| 400 `VALIDATION_ERROR` | Filtre invalide (capacité non entière, nulle ou négative, filtre inconnu) |
+| 401 `UNAUTHENTICATED` | Jeton absent ou invalide |
+
+La disponibilité d'une salle n'est pas stockée : elle se vérifie avec `GET /api/bookings/availability` sur un créneau précis.
 
 ### `GET /api/health`
 
