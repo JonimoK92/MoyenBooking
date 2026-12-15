@@ -1,36 +1,57 @@
-# Rapport de synthèse qualité — EasyBooking (MoyenBooking)
+# Rapport de synthèse qualité MoyenBooking
 
-## 1. Vue d'ensemble
+## 1. Conclusion
 
-L'application EasyBooking (réservation de salles) est couverte par **125 cas de test automatisés**, répartis en quatre familles : 48 tests unitaires, 38 tests d'intégration, 27 tests de sécurité et 12 tests de performance. Une campagne complémentaire automatisée (`npm run test:perf`, dix cas TP30-TP39) existe par ailleurs dans [`backend/tests/performance/`](../backend/tests/performance). Au terme de la campagne du 15 décembre 2026, **les 125 cas passent** (détail et preuves dans la [fiche de tests](fiche-de-tests.md), exécutions brutes dans [`docs/exports/`](exports/)).
+L'application est conforme au sujet, à deux écarts près décrits en partie 4. Au 15 décembre 2026, les **143 cas automatisés et les 8 tests manuels réussissent**, et les cinq anomalies trouvées pendant le projet sont corrigées.
 
-| Famille | Outils | Cas | Résultat |
+| Type | Outils | Cas | Réussis |
 |---|---|---|---|
-| Unitaires | Jest, mocks | 48 | 100 % |
-| Intégration | Supertest ; PostgreSQL réel pour la base | 38 | 100 % |
-| Sécurité | Supertest, jetons manipulés | 27 | 100 % |
-| Performance | k6 v2.4.0 | 12 | 100 % |
+| Unitaire | Jest | 51 | 51 |
+| Intégration | Jest, Supertest, PostgreSQL | 42 | 42 |
+| Sécurité | Jest, Supertest | 28 | 28 |
+| Performance | k6 | 22 | 22 |
+| **Total automatisé** | | **143** | **143** |
+| Interface (manuel) | Navigateur | 8 | 8 |
 
-## 2. Ce que les tests garantissent
+Le sujet demande au moins 10 cas par type. Le détail des cas, les exports et les captures d'écran sont dans la [fiche de tests](fiche-de-tests.md), la méthode dans le [plan de test](plan-de-test.md).
 
-- **Fonctionnel** : les cinq fonctionnalités (inscription, connexion, salles, réservation, historique/annulation) sont validées couche par couche, puis de bout en bout sur une vraie base PostgreSQL. Les règles métier sensibles — créneaux semi-ouverts `[début, fin)`, refus des créneaux passés, calcul des statuts — sont testées aux frontières.
-- **Intégrité des données** : le non-chevauchement est garanti par une contrainte `EXCLUDE USING gist` dans PostgreSQL lui-même, pas seulement par le code applicatif ; les tests vérifient le refus des chevauchements, l'acceptation des créneaux adjacents, la libération après annulation et le comportement sous requêtes simultanées.
-- **Sécurité** : mots de passe uniquement hachés (bcrypt, coût ≥ 10), jetons JWT HS256 stricts (algorithme imposé, expiration, sujet vérifié), erreur de connexion uniforme anti-énumération, isolation entre utilisateurs sans révélation d'existence, refus des injections SQL, masquage des erreurs internes, limites de taille des corps.
-- **Performance** : latences mesurées par route sous charge réaliste (p95 de 1 ms à 195 ms selon les cas, tous les seuils respectés) et montée en charge progressive jusqu'à 20 utilisateurs virtuels sans aucun échec.
+## 2. Ce que les tests ont vérifié
 
-## 3. Anomalie marquante et enseignement
+- **Fonctionnalités :** l'inscription, la connexion, la liste des salles, la réservation et l'historique sont testés côté API, puis à la main dans le navigateur.
+- **Réservations :** deux réservations actives ne peuvent pas se chevaucher dans une même salle. La règle est appliquée par PostgreSQL lui-même. Sur 10 demandes simultanées pour le même créneau, une seule est acceptée (TI39).
+- **Sécurité :** les mots de passe sont hachés avec bcrypt, les jetons falsifiés ou expirés sont refusés et les tentatives d'injection SQL testées sont rejetées. Un utilisateur ne peut ni voir ni annuler les réservations d'un autre.
+- **Performance :** tous les seuils sont respectés. Le p95, temps sous lequel passent 95 % des requêtes, va de 1,1 ms à 87 ms hors connexion et inscription. Ces deux routes montent à 283 ms, car le hachage des mots de passe est volontairement lent.
 
-La campagne a détecté une anomalie que les tests unitaires ne pouvaient pas voir : lors de créations simultanées sur le même créneau (TI39), les requêtes perdantes recevaient **500 au lieu de 409**. La cause était un interblocage PostgreSQL dans l'index de la contrainte d'exclusion : deux transactions s'attendaient mutuellement et étaient annulées, et l'erreur SQLSTATE 40P01 remontait non traduite.
+## 3. Anomalies trouvées et corrigées
 
-Le correctif retenu verrouille la ligne de la salle (`FOR NO KEY UPDATE`) dans la requête d'insertion — les réservations d'une même salle passent l'une après l'autre, donc aucun interblocage n'est plus possible — et utilise `ON CONFLICT ON CONSTRAINT bookings_no_overlap DO NOTHING`, qui traduit le conflit en 409 sans lever d'exception (chaque exception ferme la connexion du pool PostgreSQL, ce qui coûtait cher mesuré : p95 de 3 347 ms à environ 100-220 ms sur le cas TP36 de la campagne complémentaire). Le tout a été validé par réexécution complète : TI39 passe désormais en 0,3 s. C'est l'illustration directe de l'intérêt des tests de concurrence : la contrainte en base empêchait toute donnée corrompue, mais l'expérience de l'utilisateur restait dégradée.
+| N° | Anomalie | Gravité | Correction |
+|---|---|---|---|
+| A1 | Une date sans fuseau horaire faisait planter la validation | Moyenne | La date est refusée proprement |
+| A2 | Des réservations simultanées provoquaient une erreur 500 au lieu d'un refus 409 | Majeure | Les réservations d'une même salle passent l'une après l'autre |
+| A3 | Chaque réservation refusée fermait une connexion à la base : p95 de 3 347 ms | Majeure | Le conflit est détecté sans erreur SQL : p95 de 58 ms à la dernière mesure |
+| A4 | La liste des salles était vide après l'installation | Moyenne | `npm run db:seed` ajoute cinq salles |
+| A5 | Le navigateur bloquait tous les appels de l'interface à l'API | Bloquante | L'API autorise l'adresse de l'interface (CORS) |
 
-## 4. Limites connues
+Deux enseignements :
 
-- **Frontend non automatisé** : l'interface React n'a pas de tests automatisés (ni unitaires composants, ni E2E type Playwright). Elle a été vérifiée manuellement ; une campagne Playwright couvrant les cinq parcours utilisateur serait le prolongement naturel.
-- **Performance mono-instance** : les campagnes k6 visent une instance locale du serveur. Elles mesurent la latence applicative et la robustesse, pas une architecture déployée (pas de réplication, pas de répartiteur de charge).
-- **Seuils de performance** : les seuils d'authentification (p95 < 1000 ms) intègrent volontairement le coût CPU de bcrypt, qui domine la latence de ces routes ; ils seraient à recalibrer sur du matériel de production.
-- **Couverture en pourcentage** : elle n'est pas extraite automatiquement (outil de coverage non branché sur Jest dans ce projet) ; la couverture s'apprécie ici par la liste explicite des cas du plan de test.
+- **Chaque type de test a son utilité.** A2 n'est apparue qu'avec des demandes simultanées sur une vraie base, et A3 qu'avec un test de charge.
+- **Des tests tous réussis ne suffisent pas.** A5 rendait l'application inutilisable alors que tous les tests automatisés réussissaient : ils appelaient l'API directement, sans passer par un navigateur. Seule une vérification manuelle l'a révélée. Trois tests automatisés couvrent maintenant ce cas (TI18, TI19 et TS10).
 
-## 5. Conclusion
+## 4. Écarts avec le sujet
 
-Le socle de tests couvre les quatre familles demandées avec au minimum dix cas par famille (48 / 38 / 27 / 12), exécutables en deux commandes (`npm test`, `npm run test:db`) plus les scénarios k6 documentés dans le README. La chaîne est reproductible : environnement décrit dans le plan de test, cas identifiés par des identifiants stables, exécutions brutes conservées, anomalies tracées avec leur correctif.
+| Demande | Situation | Suite |
+|---|---|---|
+| Afficher la disponibilité dans la liste des salles | La disponibilité est vérifiée au moment de choisir le créneau, mais n'apparaît pas dans la liste | À corriger |
+| Garder la session jusqu'à la déconnexion | La session est gardée après un rechargement, mais expire au bout d'une heure | Choix de sécurité : le serveur ne peut pas annuler un jeton volé, sa durée est donc limitée |
+
+## 5. Limites
+
+- **Interface :** elle n'a aucun test automatisé. Un outil comme Playwright permettrait d'automatiser les 8 tests manuels.
+- **Performance :** k6, l'API et la base tournent sur la même machine. Les mesures servent à comparer des versions, pas à prévoir les temps en production.
+- **Couverture du code :** son pourcentage n'est pas mesuré. La couverture est suivie par exigence dans le plan de test.
+
+## 6. Améliorations proposées
+
+1. Afficher la disponibilité dans la liste des salles.
+2. Automatiser les tests de l'interface.
+3. Lancer les tests automatiquement à chaque pull request.

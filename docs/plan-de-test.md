@@ -1,272 +1,146 @@
-# Plan de test — EasyBooking (MoyenBooking)
+# Plan de test MoyenBooking
 
-## 1. Objet et périmètre
+MoyenBooking est une application web de réservation de salles. Ce document décrit ce que nous testons, comment et dans quelles conditions. Les cas détaillés et leurs résultats sont dans la [fiche de tests](fiche-de-tests.md).
 
-Ce plan décrit la stratégie de test de l'application de réservation de salles EasyBooking : ce qui est testé, avec quels outils, dans quel environnement, et comment chaque cas de test est identifié et tracé.
+## Objectifs
 
-Le périmètre couvre les cinq fonctionnalités de l'application :
+1. Vérifier que les cinq fonctionnalités du sujet donnent le résultat attendu, y compris en cas d'erreur.
+2. Garantir qu'une salle n'est jamais réservée deux fois sur le même créneau, même avec des demandes simultanées.
+3. Vérifier qu'un utilisateur ne peut ni voir ni modifier les réservations d'un autre.
+4. Mesurer les temps de réponse de l'API sous charge.
 
-1. Créer un compte (inscription) ;
-2. Se connecter (authentification et session par jeton JWT) ;
-3. Consulter la liste des salles disponibles (avec filtres) ;
-4. Réserver une salle pour un créneau horaire précis ;
-5. Consulter ses réservations (historique et annulation).
+## Périmètre
 
-Le frontend React n'est pas couvert par des tests automatisés (voir les limites dans le rapport qualité, § Limites). L'interface est vérifiée manuellement ; toute la logique métier, la persistance et la sécurité sont couvertes côté API.
+| Fonctionnalité | API | Interface |
+|---|---|---|
+| 1. Inscription | Tests automatisés | Tests manuels |
+| 2. Connexion et session | Tests automatisés | Tests manuels |
+| 3. Liste et filtres des salles | Tests automatisés | Tests manuels |
+| 4. Réservation d'une salle | Tests automatisés | Tests manuels |
+| 5. Historique et annulation | Tests automatisés | Tests manuels |
 
-## 2. Stratégie
+Hors périmètre : compatibilité entre navigateurs, accessibilité, déploiement et charge répartie sur plusieurs machines.
 
-Quatre types de tests sont mis en œuvre, chacun avec au moins dix cas identifiés :
+## Types de tests
 
-| Type | Objectif | Outils | Identifiants | Exécution |
+Le sujet demande au moins 10 cas par type.
+
+| Type | Préfixe | Nombre | Ce qui est testé | Outils |
 |---|---|---|---|---|
-| Tests unitaires (TU) | Valider chaque couche isolément : validation Zod, services métier, hachage bcrypt, signature JWT, configuration | Jest + ts-jest, mocks des dépendances | TU01-TU62 (48 cas) | `npm test` |
-| Tests d'intégration (TI) | Valider les interactions entre couches : routes HTTP + services + repositories, puis services + vraie base PostgreSQL | Jest, Supertest ; pour la base : PostgreSQL réel sur la base `_test` | TI01-TI63 (38 cas) | `npm test` (13 cas HTTP) et `npm run test:db` (25 cas base) |
-| Tests de sécurité (TS) | Vérifier les protections : secrets, JWT, autorisation, injection SQL, révélations d'information | Jest + Supertest, mêmes environnements que TI | TS01-TS61 (27 cas) | `npm test` (25 cas) et `npm run test:db` (2 cas) |
-| Tests de performance (TP) | Mesurer la latence et la robustesse sous charge, par route et en montée en charge | k6 (12 scénarios tagués, seuils par cas) | TP01-TP12 | `k6 run backend/perfs/*.perf.js` |
+| Unitaire | TU | 51 | Validation, règles métier et configuration, sans réseau ni base | Jest |
+| Intégration | TI | 42 | Routes HTTP : 15 cas sans base, 27 sur une vraie base PostgreSQL | Jest, Supertest |
+| Sécurité | TS | 28 | Authentification, jetons, injections, données privées, propriété des réservations | Jest, Supertest |
+| Performance | TP | 22 | Temps de réponse par route (TP01 à TP12), charge et concurrence (TP30 à TP39) | k6 |
 
-Les tests unitaires, HTTP et de sécurité tournent sans base : les repositories sont remplacés par des doubles de test, ce qui les rend rapides et déterministes. Les tests d'intégration base et certains tests de sécurité s'exécutent contre un vrai PostgreSQL 19 via la variable `DATABASE_TEST_URL`.
+Soit 143 cas automatisés. Pour les types TU, TI et TS, les numéros indiquent la fonctionnalité : 01 à 29 pour les fonctionnalités 1 et 2, 30 à 59 pour les fonctionnalités 4 et 5, 60 et plus pour la fonctionnalité 3. Font exception TU01 à TU04 (configuration de la base), TI01 (état de l'API), et TU23 à TU25, TI18, TI19 et TS10 (accès depuis l'interface).
 
-### Principe d'identification
+## Risques et priorités
 
-Chaque cas porte un identifiant stable `TTnn` (T ∈ {T, I, S, P}) cité dans les tests et dans la fiche de tests, pour qu'un résultat d'exécution soit toujours rattachable à un cas du plan. Les plages sont réservées par fonctionnalité : 01-29 pour l'authentification (fonctionnalités 1 et 2), 30-59 pour les réservations (fonctionnalités 4 et 5), 60 et plus pour les salles (fonctionnalité 3).
+| Risque | Priorité | Cas associés |
+|---|---|---|
+| Double réservation d'un créneau | Haute | TI31 à TI35, TI39, TP36 |
+| Accès aux réservations d'un autre utilisateur | Haute | TU35, TU49, TU50, TS36, TS44, TS45 |
+| Connexion contournée ou jeton falsifié | Haute | TU43, TI17, TS05, TS06, TS30 à TS35, TS40 à TS42, TS60, TS61 |
+| Fuite du mot de passe ou de son hash | Haute | TU14, TU15, TI10, TS01, TS03, TS09 |
+| Injection SQL | Haute | TS07, TS35, TS37, TS43, TI61 |
+| Tests lancés par erreur sur la base de développement | Haute | TU01 à TU04 |
+| Découverte des comptes existants par le message de connexion | Moyenne | TU21, TU22, TS02 |
+| Erreur interne ou requête anormale mal gérée | Moyenne | TI09, TS08, TS38, TS39 |
+| Interface bloquée par le navigateur, ou API lisible par un autre site | Haute | TU23 à TU25, TI18, TI19, TS10 |
+| Ralentissement sous charge | Moyenne | TP01 à TP12, TP30 à TP39 |
 
-## 3. Environnement de test
+L'API n'utilise pas de cookie : le jeton est envoyé dans l'en-tête `Authorization`. Un autre site ne peut donc pas déclencher une requête authentifiée à l'insu de l'utilisateur, et aucun test CSRF n'est prévu.
 
-| Élément | Valeur |
+## Couverture des exigences
+
+| Exigence du sujet | Cas automatisés | Reste à couvrir |
+|---|---|---|
+| **1.** Validation du nom, de l'e-mail et du mot de passe | TU05 à TU11, TI03, TS04 | Affichage des erreurs (manuel) |
+| **1.** Création du compte, refus d'un e-mail existant | TU14 à TU17, TI02, TI04, TI05, TI10 à TI12 | Messages affichés (manuel) |
+| **2.** Connexion et message d'erreur | TU12, TU13, TU18 à TU22, TI06, TI07, TI13 à TI15 | Message affiché (manuel) |
+| **2.** Session gardée jusqu'à la déconnexion | TU42, TI08, TI16, TS34 | Écart : le jeton expire après 1 h. Rechargement et déconnexion (manuel) |
+| **3.** Nom, capacité et disponibilité des salles | TI60 et TI64 pour le nom et la capacité | Écart : la liste n'affiche pas la disponibilité, vérifiée au moment de réserver |
+| **3.** Filtres | TU60 à TU62, TI61, TI62, TI65 | Saisie à l'écran (manuel) |
+| **4.** Choix du créneau et disponibilité | TU30 à TU34, TU37, TU40, TU41, TI37, TI38 | Parcours à l'écran (manuel) |
+| **4.** Enregistrement et confirmation | TU36, TU38, TU39, TI30 à TI36, TI39 | Message de confirmation (manuel) |
+| **5.** Historique passé et à venir | TU44 à TU48, TI40, TI41, TS45 | Affichage (manuel) |
+| **5.** Annulation | TU49 à TU52, TI42 à TI46, TS44 | Bouton et message (manuel) |
+
+## Environnement
+
+| Élément | Version ou valeur |
 |---|---|
-| Runtime | Node.js (backend Express/TypeScript), PostgreSQL 19 local, port 5433 |
-| Base de test | `moyenbooking_test` (`DATABASE_TEST_URL`), distincte de la base de développement, nom terminé par `_test` (vérifié avant toute écriture par la suite de tests) |
-| Jeu de données | Créé et nettoyé par les suites elles-mêmes (utilisateurs, salles et réservations créés par l'API ou par SQL de test, tables vidées en fin de suite) |
-| Charge | k6 v2.4.0 ; l'API est démarrée avec `DATABASE_URL` pointant vers la base de test afin que les campagnes n'écrivent jamais dans les données de développement |
+| Machine | Intel Core Ultra 5 235U, 14 cœurs logiques, 15 Go de RAM, Windows 11 Enterprise |
+| Node.js | 26.14.0 |
+| PostgreSQL | 18.7 |
+| k6 | 2.4.0 |
+| Base de test | Séparée de la base de développement, nom terminé par `_test` |
 
-Les campagnes de performance s'exécutent ainsi (depuis la racine du dépôt) :
+Avant d'effacer quoi que ce soit, les tests vérifient que la base est bien une base de test. Les comptes, salles et réservations sont fictifs et recréés par les tests. Pour les tests de réservation, l'horloge de l'API est fixée au 1er janvier 2030, afin que « passé » et « à venir » ne dépendent pas du jour d'exécution.
 
-```bash
-# 1. Démarrer l'API sur la base de test (dotenv n'écrase pas les variables d'environnement)
-cd backend
-DATABASE_URL="postgresql://postgres:***@localhost:5433/moyenbooking_test" npx tsx src/server.ts
+## Exécution
 
-# 2. Semer une salle de test (psql) et récupérer son identifiant
-psql "$DATABASE_URL" -t -A -q -c "INSERT INTO rooms (name, capacity, amenities) VALUES ('Salle Perf', 10, '{projecteur}') ON CONFLICT (name) DO UPDATE SET capacity = EXCLUDED.capacity RETURNING id;"
+L'installation et les variables d'environnement sont décrites dans le [README](../README.md). Dans le dossier `backend` :
 
-# 3. Lancer les campagnes
-K6_BASE_URL=http://localhost:3000 k6 run backend/perfs/auth.perf.js
-K6_BASE_URL=http://localhost:3000 k6 run backend/perfs/rooms.perf.js
-K6_BASE_URL=http://localhost:3000 ROOM_ID=<uuid> k6 run backend/perfs/bookings.perf.js
-K6_BASE_URL=http://localhost:3000 k6 run backend/perfs/stress.perf.js
-```
-
-## 4. Critères de succès
-
-- 100 % des tests unitaires, d'intégration et de sécurité passent (`npm test` et `npm run test:db`) ;
-- chaque scénario de performance respecte ses seuils : centiles de latence (p95) par cas, taux d'échec HTTP inférieur à 1 % en charge ;
-- aucun test n'écrit dans la base de développement ;
-- les exports d'exécution bruts sont conservés dans [`docs/exports/`](exports/).
-
-## 5. Liste des cas de test
-
-### 5.1 Tests unitaires (TU) — 48 cas
-
-**Configuration de la base (TU01-TU04)**
-
-| ID | Cas |
+| Commande | Contenu |
 |---|---|
-| TU01 | Accepte une base de test distincte dont le nom se termine par `_test` |
-| TU02 | Refuse une URL de test qui pointe vers la base de développement |
-| TU03 | Refuse une base de test sans suffixe `_test` |
-| TU04 | Refuse une URL de test qui n'utilise pas le protocole PostgreSQL |
+| `npm run typecheck` | Vérification des types |
+| `npm test` | Tests unitaires, sécurité et intégration sans base |
+| `npm run test:db` | Tests d'intégration et de sécurité sur la base de test |
+| `npm run test:perf` | Performance TP30 à TP39, environ 4 minutes |
+| `k6 run perfs/<fichier>.perf.js` | Performance TP01 à TP12, sur une API démarrée avec la base de test (étapes dans le README) |
 
-**Validation de l'authentification (TU05-TU13)**
+## Critères
 
-| ID | Cas |
+**Pour commencer :** dépendances installées, schéma appliqué à la base de test et vérification des types sans erreur.
+
+**Pour accepter la version :**
+
+- tous les cas automatisés réussissent ;
+- chaque scénario de performance respecte son seuil, avec au moins 99 % de réponses attendues pour TP01 à TP12 et 100 % pour TP30 à TP39 ;
+- les tests manuels de l'interface sont exécutés ;
+- aucune anomalie bloquante ou majeure n'est ouverte.
+
+**Pour suspendre les tests :** la base de test est inaccessible, ou une anomalie empêche d'aller plus loin.
+
+**État au 15 décembre 2026 :** les quatre critères sont remplis. Les cinq anomalies trouvées (A1 à A5) sont corrigées.
+
+## Tests manuels de l'interface
+
+Ces cas sont à exécuter après `npm run db:seed`. Les résultats et les captures d'écran sont dans la [fiche de tests](fiche-de-tests.md#tests-manuels-de-linterface).
+
+| Cas | Action | Résultat attendu |
+|---|---|---|
+| M01 | S'inscrire avec des données valides | Compte créé, liste des salles affichée |
+| M02 | S'inscrire avec un e-mail déjà utilisé | Message d'erreur clair |
+| M03 | Se connecter avec un mauvais mot de passe | « E-mail ou mot de passe incorrect. » |
+| M04 | Se connecter, recharger la page, puis se déconnecter | Session conservée après rechargement, retour à la connexion ensuite |
+| M05 | Filtrer les salles par capacité puis par équipement | Seules les salles correspondantes sont affichées |
+| M06 | Vérifier un créneau libre puis confirmer | Message de confirmation, réservation visible dans l'historique |
+| M07 | Vérifier un créneau déjà pris | Message indiquant que la salle est déjà réservée |
+| M08 | Annuler une réservation à venir | Statut « Annulée », créneau de nouveau libre |
+
+## Gestion des anomalies
+
+Chaque anomalie reçoit un numéro, une gravité et un état dans la [fiche de tests](fiche-de-tests.md#anomalies). Après une correction, on relance le cas concerné puis toute la suite.
+
+| Gravité | Définition |
 |---|---|
-| TU05 | Accepte une inscription valide et normalise l'e-mail |
-| TU06 | Refuse un nom d'utilisateur de moins de 3 caractères |
-| TU07 | Refuse un nom d'utilisateur de plus de 50 caractères |
-| TU08 | Refuse une adresse e-mail au format invalide |
-| TU09 | Refuse un mot de passe de moins de 8 caractères |
-| TU10 | Refuse un mot de passe de plus de 72 caractères |
-| TU11 | Refuse un champ inconnu comme `userId` |
-| TU12 | Accepte une connexion valide et normalise l'e-mail |
-| TU13 | Refuse un mot de passe vide |
+| Bloquante | Une fonctionnalité principale est inutilisable |
+| Majeure | Résultat faux ou seuil dépassé sur une fonctionnalité principale |
+| Moyenne | Gêne réelle, mais contournable |
 
-**Service d'authentification (TU14-TU22)**
+## Limites connues
 
-| ID | Cas |
+- L'interface n'a aucun test automatisé.
+- TP01 à TP12 utilisent une charge légère : seuls TP36, TP38 et TP39 vont jusqu'à 50 ou 100 utilisateurs.
+- Les mesures sont faites sur une seule machine, sans latence réseau : elles servent à comparer des versions, pas à prévoir les temps en production.
+- TS03 vérifie le hash transmis à la base, pas la réponse HTTP : la base simulée ne renvoie aucun utilisateur, ce qui affiche une erreur dans l'export. TI10 vérifie le parcours complet sur une vraie base.
+
+## Répartition
+
+| Responsable | Fonctionnalités |
 |---|---|
-| TU14 | Hache le mot de passe avec bcrypt avant de l'enregistrer |
-| TU15 | Renvoie un jeton et l'utilisateur sans jamais exposer le hash |
-| TU16 | Refuse un e-mail déjà utilisé avec 409 `EMAIL_ALREADY_USED` |
-| TU17 | Refuse un nom d'utilisateur déjà pris avec 409 `USERNAME_ALREADY_USED` |
-| TU18 | Vérifie le mot de passe contre le hash stocké et renvoie jeton et utilisateur |
-| TU19 | Produit un jeton JWT dont le sujet est l'identifiant de l'utilisateur |
-| TU20 | Refuse un mot de passe erroné avec 401 `INVALID_CREDENTIALS` |
-| TU21 | Vérifie quand même le hash même quand l'e-mail est inconnu |
-| TU22 | Donne la même erreur pour e-mail inconnu et mot de passe erroné |
-
-**Validation des réservations (TU30-TU35)**
-
-| ID | Cas |
-|---|---|
-| TU30 | Accepte un créneau valide et convertit les dates en objets Date |
-| TU31 | Refuse un créneau de durée nulle |
-| TU32 | Refuse un créneau qui finit avant de commencer |
-| TU33 | Refuse une date sans fuseau horaire |
-| TU34 | Refuse un identifiant de salle qui n'est pas un UUID |
-| TU35 | Refuse un champ `userId` pour que le client ne puisse pas choisir qui réserve |
-
-**Service de réservation (TU36-TU52)**
-
-| ID | Cas |
-|---|---|
-| TU36 | Réserve la salle pour l'utilisateur donné et renvoie la réservation enregistrée |
-| TU37 | Refuse un créneau qui commence maintenant sans appeler le repository |
-| TU38 | Transforme un créneau pris en erreur 409 `SLOT_UNAVAILABLE` |
-| TU39 | Transforme une salle inconnue en erreur 404 `ROOM_NOT_FOUND` |
-| TU40 | Indique qu'un créneau occupé n'est pas disponible |
-| TU41 | Renvoie 404 pour une salle inconnue lors de la vérification de disponibilité |
-| TU42 | Renvoie l'identifiant utilisateur porté par un jeton qu'il a signé |
-| TU43 | Refuse un secret JWT de moins de 32 caractères |
-| TU44 | Marque une réservation annulée comme `cancelled`, même si elle est dans le futur |
-| TU45 | Marque comme `past` une réservation qui finit maintenant (créneau semi-ouvert) |
-| TU46 | Marque comme `ongoing` une réservation qui commence maintenant |
-| TU47 | Marque comme `upcoming` une réservation qui commence plus tard |
-| TU48 | Liste uniquement les réservations de l'appelant et ajoute leur statut |
-| TU49 | Annule avec l'identifiant de l'appelant et l'horloge du service |
-| TU50 | Transforme une réservation inexistante ou d'un autre en erreur 404 `BOOKING_NOT_FOUND` |
-| TU51 | Refuse une double annulation avec 409 `BOOKING_ALREADY_CANCELLED` |
-| TU52 | Refuse d'annuler une réservation commencée avec 409 `BOOKING_ALREADY_STARTED` |
-
-**Validation des salles (TU60-TU62)**
-
-| ID | Cas |
-|---|---|
-| TU60 | Accepte une requête sans filtre et une requête avec filtres valides |
-| TU61 | Refuse une capacité minimale non entière, nulle ou négative |
-| TU62 | Refuse un filtre inconnu ou un équipement vide |
-
-### 5.2 Tests d'intégration (TI) — 38 cas
-
-**HTTP sans base (TI01-TI09, exécutés par `npm test`)**
-
-| ID | Cas |
-|---|---|
-| TI01 | Endpoint de santé répond sans ouvrir de port dans les tests |
-| TI02 | Inscrit un utilisateur et renvoie 201 avec un jeton et son profil |
-| TI03 | Refuse un corps invalide avec 400 `VALIDATION_ERROR` et le détail des champs |
-| TI04 | Refuse un e-mail déjà utilisé avec 409 `EMAIL_ALREADY_USED` |
-| TI05 | Refuse un nom d'utilisateur déjà pris avec 409 `USERNAME_ALREADY_USED` |
-| TI06 | Connecte un utilisateur avec le bon mot de passe grâce à un vrai hash bcrypt |
-| TI07 | Refuse des identifiants erronés avec 401 `INVALID_CREDENTIALS` |
-| TI08 | Le jeton obtenu à l'inscription permet d'accéder aux routes authentifiées |
-| TI09 | Refuse un corps JSON malformé avec une erreur de requête propre |
-
-**Sur la base PostgreSQL (TI10-TI46, exécutés par `npm run test:db`)**
-
-| ID | Cas |
-|---|---|
-| TI10 | Inscrit un utilisateur : la ligne est persistée avec un hash bcrypt |
-| TI11 | Refuse un e-mail déjà utilisé, même avec une casse différente |
-| TI12 | Refuse un nom d'utilisateur déjà pris |
-| TI13 | Connecte un utilisateur inscrit, avec un e-mail saisi dans une casse différente |
-| TI14 | Refuse une connexion avec un mot de passe erroné |
-| TI15 | Refuse une connexion pour un e-mail jamais inscrit avec la même erreur générique |
-| TI16 | Le jeton d'inscription identifie l'utilisateur persisté sur une route authentifiée |
-| TI17 | Le jeton d'inscription est signé avec le secret de l'application (pas celui des tests) |
-| TI30 | Crée une réservation pour l'utilisateur connecté et la renvoie |
-| TI31 | Refuse en 409 une réservation qui chevauche une réservation existante |
-| TI32 | Accepte un créneau adjacent qui commence exactement à la fin du précédent |
-| TI33 | Refuse un créneau qui englobe entièrement une réservation existante |
-| TI34 | Accepte le même créneau dans une autre salle |
-| TI35 | Libère le créneau d'une réservation annulée |
-| TI36 | Renvoie 404 pour une salle inexistante |
-| TI37 | Refuse un créneau passé sans l'enregistrer |
-| TI38 | Indique la disponibilité avant et après une réservation |
-| TI39 | N'accepte qu'une seule de 10 demandes simultanées sur le même créneau |
-| TI40 | Renvoie une liste vide à un utilisateur sans réservation |
-| TI41 | Liste les réservations passées et à venir avec salle, créneau et statut, les plus récentes d'abord |
-| TI42 | Annule une réservation à venir, la garde dans l'historique et libère le créneau |
-| TI43 | Refuse en 409 d'annuler deux fois la même réservation |
-| TI44 | Refuse en 409 d'annuler une réservation passée |
-| TI45 | Renvoie 404 pour l'annulation d'une réservation inexistante |
-| TI46 | Ne laisse réussir qu'une seule de 5 annulations simultanées de la même réservation |
-
-**Salles (TI60-TI63, exécutés par `npm test` avec repository simulé)**
-
-| ID | Cas |
-|---|---|
-| TI60 | Liste les salles sans filtre |
-| TI61 | Transmet les filtres capacité et équipement en paramètres de requête SQL |
-| TI62 | Refuse un filtre invalide avec 400 `VALIDATION_ERROR` |
-| TI63 | Renvoie un instant figé cohérent : l'horloge de test est bien injectée |
-
-### 5.3 Tests de sécurité (TS) — 27 cas
-
-| ID | Cas |
-|---|---|
-| TS01 | Ne renvoie jamais le hash du mot de passe dans les réponses d'inscription et de connexion |
-| TS02 | Répond de façon identique pour un e-mail inconnu et un mot de passe erroné |
-| TS03 | Stocke un hash bcrypt et jamais le mot de passe en clair |
-| TS04 | Refuse côté serveur un mot de passe trop court, même sans validation client |
-| TS05 | Produit un jeton HS256 dont le sujet est l'identifiant renvoyé |
-| TS06 | Refuse un jeton falsifié |
-| TS07 | Neutralise une tentative d'injection SQL dans l'e-mail sans erreur 500 |
-| TS08 | Refuse un corps de plus de 10 ko |
-| TS09 | Hache avec un coût bcrypt d'au moins 10 |
-| TS30 | Refuse une réservation sans en-tête Authorization avant d'atteindre la base |
-| TS31 | Refuse un schéma d'autorisation autre que Bearer |
-| TS32 | Refuse un jeton signé avec un autre secret |
-| TS33 | Refuse un jeton non signé utilisant l'algorithme « none » |
-| TS34 | Refuse un jeton expiré |
-| TS35 | Refuse un jeton bien signé dont le sujet n'est pas un identifiant utilisateur |
-| TS36 | Refuse un `userId` dans le corps pour que personne ne réserve à la place d'un autre |
-| TS37 | Refuse une tentative d'injection SQL dans `roomId` avant d'atteindre la base |
-| TS38 | Refuse un corps de requête de plus de 10 ko |
-| TS39 | Masque les erreurs internes de la base derrière une réponse 500 générique |
-| TS40 | Exige une authentification pour vérifier la disponibilité d'une salle |
-| TS41 | Exige une authentification pour lister ses réservations |
-| TS42 | Exige une authentification pour annuler une réservation |
-| TS43 | Refuse un identifiant de réservation non UUID avant d'atteindre la base |
-| TS44 | Empêche d'annuler la réservation d'un autre utilisateur sans révéler son existence (base réelle) |
-| TS45 | Ne liste jamais les réservations d'un autre utilisateur (base réelle) |
-| TS60 | Exige une authentification pour lister les salles |
-| TS61 | Refuse un jeton invalide sur la liste des salles |
-
-### 5.4 Tests de performance (TP) — 12 cas (k6)
-
-Les seuils tiennent compte du coût CPU de bcrypt (les routes d'authentification hachent à chaque requête) ; les autres routes doivent rester en dessous de quelques dizaines de millisecondes au p95.
-
-| ID | Scénario | Charge | Seuil |
-|---|---|---|---|
-| TP01 | Connexion avec identifiants valides (200) | 3 VUs, 30 s | p95 < 1000 ms |
-| TP02 | Connexion avec mauvais mot de passe (401) | 3 VUs, 30 s | p95 < 1000 ms |
-| TP03 | Inscription d'un utilisateur unique (201) | 3 VUs, 30 s | p95 < 1000 ms |
-| TP04 | Inscription avec corps invalide (400, réponse rapide sans bcrypt) | 3 VUs, 30 s | p95 < 150 ms |
-| TP05 | Liste des salles sans filtre (200, authentifié) | 5 VUs, 30 s | p95 < 200 ms |
-| TP06 | Liste des salles filtrée capacité + équipement (200) | 5 VUs, 30 s | p95 < 200 ms |
-| TP07 | Liste des salles sans jeton (401) | 5 VUs, 30 s | p95 < 150 ms |
-| TP08 | Vérification de disponibilité d'un créneau (200) | 3 VUs, 30 s | p95 < 250 ms |
-| TP09 | Création d'une réservation sur un créneau unique par itération (201) | 3 VUs, 30 s | p95 < 400 ms |
-| TP10 | Consultation de ses réservations (200) | 3 VUs, 30 s | p95 < 250 ms |
-| TP11 | Annulation de la réservation créée dans la même itération (200) | 3 VUs, 30 s | p95 < 300 ms |
-| TP12 | Montée en charge progressive 0 → 20 VUs (60 s) sur `/api/rooms` et `/api/health` | ramping 20 VUs | p95 < 800 ms et taux d'échec < 1 % |
-
-Chaque requête porte un tag `case` (`TPxx_...`) qui permet à k6 d'évaluer les seuils par cas de test et non sur l'agrégat.
-
-**Suite complémentaire (TP30-TP39)** : le dépôt contient aussi une campagne automatisée `npm run test:perf` ([`backend/tests/performance/`](../backend/tests/performance)) qui vide la base de test, recrée les données, démarre l'API sur un port libre et exécute dix autres scénarios k6 avec échec de la commande si un seuil n'est pas respecté. Les deux campagnes sont indépendantes et complémentaires ; la fiche de tests présente les résultats de TP01-TP12.
-
-## 6. Traçabilité des exécutions
-
-| Exécution | Export brut |
-|---|---|
-| `npm test` (86 tests : TU, TI01-09, TI60-63, TS) | [`docs/exports/npm-test.txt`](exports/npm-test.txt) |
-| `npm run test:db` (27 tests : TI base, TS44-45) | [`docs/exports/test-db.txt`](exports/test-db.txt) |
-| TP01-TP04 (authentification) | [`docs/exports/k6-TP01-TP04-auth.txt`](exports/k6-TP01-TP04-auth.txt) |
-| TP05-TP07 (salles) | [`docs/exports/k6-TP05-TP07-rooms.txt`](exports/k6-TP05-TP07-rooms.txt) |
-| TP08-TP11 (réservations) | [`docs/exports/k6-TP08-TP11-bookings.txt`](exports/k6-TP08-TP11-bookings.txt) |
-| TP12 (montée en charge) | [`docs/exports/k6-TP12-stress.txt`](exports/k6-TP12-stress.txt) |
-
-## 7. Gestion des anomalies
-
-Toute divergence entre le comportement observé et le comportement attendu est enregistrée dans la fiche de tests avec son statut (ouvert, corrigé, validé). Les anomalies trouvées pendant la campagne sont décrites dans le rapport qualité avec le correctif associé.
+| Jonathan | 1 et 2 |
+| Calliclès | 4 et 5 |
+| Ensemble | 3 |

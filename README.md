@@ -17,9 +17,12 @@ Aucun client `psql` n'est nécessaire : le script utilise le module Node `pg` du
 npm install
 npm run db:schema        # base de développement (DATABASE_URL)
 npm run db:schema:test   # base de test (DATABASE_TEST_URL)
+npm run db:seed          # salles de départ dans la base de développement
 ```
 
 `db:schema:test` refuse de s'exécuter si `DATABASE_TEST_URL` est absente, pointe vers la même base que `DATABASE_URL`, ou si le nom de la base ne se termine pas par `_test`.
+
+`db:seed` ajoute les cinq salles de [`backend/db/seed.sql`](backend/db/seed.sql). Sans cette étape, la liste des salles est vide. On peut relancer la commande : une salle qui existe déjà n'est ni dupliquée ni modifiée.
 
 Tables :
 
@@ -38,6 +41,7 @@ Pourquoi `ON CONFLICT` plutôt que d'intercepter l'erreur `23P01` : `pool.query`
 | Variable | Rôle |
 |---|---|
 | `PORT` | Port d'écoute de l'API (3000 par défaut). |
+| `FRONTEND_URL` | Adresse de l'interface autorisée à appeler l'API depuis un navigateur (`http://localhost:5173` par défaut). |
 | `DATABASE_URL` | Base PostgreSQL de développement. |
 | `DATABASE_TEST_URL` | Base PostgreSQL de test : différente de `DATABASE_URL`, nom terminé par `_test`. |
 | `JWT_SECRET` | Secret de signature des jetons, 32 caractères minimum. L'API refuse de démarrer sans lui. |
@@ -64,6 +68,8 @@ npm run dev      # interface de développement (http://localhost:5173 par défau
 ```
 
 L'URL de l'API se règle avec `VITE_API_URL` (fichier `frontend/.env`, par exemple `VITE_API_URL=http://localhost:3000`) ; par défaut `http://localhost:3000`.
+
+Le navigateur n'autorise ces appels que si l'API accepte l'adresse de l'interface (CORS). Si Vite démarre sur un autre port que 5173, ou si l'interface est ouverte avec `127.0.0.1`, indiquer l'adresse exacte dans `FRONTEND_URL` (`backend/.env`) puis redémarrer l'API.
 
 L'interface couvre les fonctionnalités 1 à 5 : inscription et connexion (`src/pages/SignupPage.tsx`, `src/pages/LoginPage.tsx`), liste des salles avec filtres capacité et équipement (`src/pages/RoomsPage.tsx`), réservation d'un créneau avec vérification puis étape de confirmation (`src/pages/BookingPage.tsx`), et historique des réservations avec annulation (`src/pages/MyBookingsPage.tsx`). La barre de navigation est un composant partagé (`src/components/NavBar.tsx`) ; les accès API passent par `src/api/`.
 
@@ -169,8 +175,8 @@ Le contrôle du propriétaire, de l'état « non annulée » et de l'état « pa
 Depuis le dossier `backend` :
 
 ```bash
-npm test          # tests unitaires (TU), sécurité (TS) et intégration HTTP sans base (TI01)
-npm run test:db   # tests d'intégration sur la base de test PostgreSQL (TI30 et suivants)
+npm test          # tests unitaires (TU), sécurité (TS) et intégration HTTP sans base
+npm run test:db   # tests d'intégration et de sécurité sur la base de test PostgreSQL
 npm run test:perf # tests de performance k6 sur la base de test (TP30 à TP39, environ 4 minutes)
 ```
 
@@ -184,7 +190,7 @@ Pour chaque cas, `npm run test:perf` vide la base de test, recrée les mêmes do
 
 Les mesures dépendent de la machine : k6, l'API et PostgreSQL y tournent ensemble, sans latence réseau.
 
-Numérotation des cas : TU (unitaires), TI (intégration), TP (performance), TS (sécurité). Plages réservées par fonctionnalité : 01-29 pour les fonctionnalités 1 et 2, 30-59 pour les fonctionnalités 4 et 5, 60 et plus pour la fonctionnalité 3.
+Numérotation des cas : TU (unitaires), TI (intégration), TP (performance), TS (sécurité). Plages réservées par fonctionnalité pour TU, TI et TS : 01-29 pour les fonctionnalités 1 et 2, 30-59 pour les fonctionnalités 4 et 5, 60 et plus pour la fonctionnalité 3.
 
 ## Tests de performance par cas de test (k6)
 
@@ -209,7 +215,8 @@ K6_BASE_URL=http://localhost:3000 k6 run backend/perfs/stress.perf.js    # TP12
 
 ## Documentation des tests
 
-- [`docs/plan-de-test.md`](docs/plan-de-test.md) : stratégie, environnement et liste des 125 cas (TU, TI, TS, TP01-TP12) ;
-- [`docs/fiche-de-tests.md`](docs/fiche-de-tests.md) : résultats d'exécution et anomalies relevées ;
+- [`docs/plan-de-test.md`](docs/plan-de-test.md) : périmètre, stratégie, risques, couverture des exigences et environnement ;
+- [`docs/fiche-de-tests.md`](docs/fiche-de-tests.md) : les 143 cas automatisés et les 8 tests manuels, avec leurs résultats, et les anomalies ;
 - [`docs/rapport-qualite.md`](docs/rapport-qualite.md) : synthèse qualité et limites ;
-- [`docs/exports/`](docs/exports) : sorties brutes des exécutions (Jest et k6).
+- [`docs/exports/`](docs/exports) : sorties brutes des exécutions (Jest et k6) ;
+- [`docs/captures/`](docs/captures) : captures d'écran des tests manuels de l'interface.
