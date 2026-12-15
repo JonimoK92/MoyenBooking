@@ -1,0 +1,42 @@
+PASS tests/integration/db/auth.db.test.ts (10.16 s)
+  Inscription et connexion (base de test PostgreSQL)
+    √ TI10 inscrit un utilisateur : la ligne est persistée avec un hash bcrypt (567 ms)
+    √ TI11 refuse un e-mail déjà utilisé, même avec une casse différente (414 ms)
+    √ TI12 refuse un nom d'utilisateur déjà pris (574 ms)
+    √ TI13 connecte un utilisateur inscrit, avec un e-mail saisi dans une casse différente (580 ms)
+    √ TI14 refuse une connexion avec un mot de passe erroné (501 ms)
+    √ TI15 refuse une connexion pour un e-mail jamais inscrit avec la même erreur générique (260 ms)
+    √ TI16 le jeton d'inscription identifie l'utilisateur persisté sur une route authentifiée (357 ms)
+    √ TI17 le jeton d'inscription est indépendant du secret de test : il est signé avec le secret de l'application (399 ms)
+
+PASS tests/integration/db/bookings.db.test.ts
+  Réserver une salle (base de test PostgreSQL)
+    √ TI30 crée une réservation pour l'utilisateur connecté et la renvoie (179 ms)
+    √ TI31 refuse en 409 une réservation qui chevauche une réservation existante (187 ms)
+    √ TI32 accepte un créneau adjacent qui commence exactement à la fin du précédent (150 ms)
+    √ TI33 refuse un créneau qui englobe entièrement une réservation existante (138 ms)
+    √ TI34 accepte le même créneau dans une autre salle (157 ms)
+    √ TI35 libère le créneau d'une réservation annulée (149 ms)
+    √ TI36 renvoie 404 pour une salle inexistante (142 ms)
+    √ TI37 refuse un créneau passé sans l'enregistrer (319 ms)
+    √ TI38 indique la disponibilité avant et après une réservation (188 ms)
+    √ TI39 n'accepte qu'une seule de 10 demandes simultanées sur le même créneau (767 ms)
+
+PASS tests/integration/db/myBookings.db.test.ts
+  Consulter et annuler ses réservations (base de test PostgreSQL)
+    √ TI40 renvoie une liste vide à un utilisateur sans réservation (191 ms)
+    √ TI41 liste les réservations passées et à venir avec salle, créneau et statut, les plus récentes d'abord (170 ms)
+    √ TI42 annule une réservation à venir, la garde dans l'historique et libère le créneau (166 ms)
+    √ TI43 refuse en 409 d'annuler deux fois la même réservation (145 ms)
+    √ TI44 refuse en 409 d'annuler une réservation passée (116 ms)
+    √ TI45 renvoie 404 pour l'annulation d'une réservation inexistante (130 ms)
+    √ TI46 ne laisse réussir qu'une seule de 5 annulations simultanées de la même réservation (345 ms)
+  Propriété des réservations (base de test PostgreSQL)
+    √ TS44 empêche d'annuler la réservation d'un autre utilisateur sans révéler son existence (184 ms)
+    √ TS45 ne liste jamais les réservations d'un autre utilisateur (167 ms)
+
+Test Suites: 3 passed, 3 total
+Tests:       27 passed, 27 total
+Snapshots:   0 total
+Time:        18.101 s
+Ran all test suites.

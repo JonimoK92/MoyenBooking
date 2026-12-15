@@ -184,4 +184,6 @@ Pour chaque cas, `npm run test:perf` vide la base de test, recrée les mêmes do
 
 Les mesures dépendent de la machine : k6, l'API et PostgreSQL y tournent ensemble, sans latence réseau.
 
+Documents : [plan de test](docs/plan-de-test.md) et [fiche de tests avec les résultats](docs/fiche-de-tests.md).
+
 Numérotation des cas : TU (unitaires), TI (intégration), TP (performance), TS (sécurité). Plages réservées par fonctionnalité : 01-29 pour les fonctionnalités 1 et 2, 30-59 pour les fonctionnalités 4 et 5, 60 et plus pour la fonctionnalité 3.
