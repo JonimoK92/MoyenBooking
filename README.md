@@ -29,6 +29,8 @@ Tables :
 
 Règle anti-chevauchement : la contrainte `bookings_no_overlap` (`EXCLUDE USING gist`) interdit, dans PostgreSQL lui-même, deux réservations actives qui se chevauchent sur la même salle. Elle protège aussi contre les requêtes simultanées ; la violation lève l'erreur SQLSTATE `23P01`, que l'API traduit en HTTP 409. Le refus des créneaux dans le passé est vérifié côté serveur (une contrainte `CHECK` ne peut pas utiliser `now()`).
 
+Verrou par salle : la contrainte seule garantit l'absence de doublon, mais des insertions simultanées sur le même créneau peuvent s'attendre mutuellement (deadlock `40P01`, constaté par TI39). L'insertion verrouille donc la ligne de la salle (`FOR NO KEY UPDATE`) : les réservations d'une même salle passent l'une après l'autre et les perdantes reçoivent un 409. Les autres salles ne sont pas bloquées.
+
 ## Variables d'environnement (`backend/.env`)
 
 | Variable | Rôle |

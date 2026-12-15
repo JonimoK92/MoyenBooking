@@ -100,10 +100,13 @@ export function createBookingRepository(db: Queryable): BookingRepository {
       try {
         // L'INSERT ... SELECT n'insère rien si la salle n'existe pas.
         // Les chevauchements sont refusés par la contrainte de la base, même en cas de concurrence.
+        // Verrouiller la salle fait passer ses réservations une par une : sans cela, des insertions
+        // simultanées s'attendent mutuellement sur la contrainte (deadlock 40P01, donc erreur 500).
         const result = await db.query<BookingRow>(
           `WITH inserted AS (
              INSERT INTO bookings (user_id, room_id, start_at, end_at)
              SELECT $1, rooms.id, $3, $4 FROM rooms WHERE rooms.id = $2
+             FOR NO KEY UPDATE
              RETURNING ${BOOKING_COLUMNS}
            )
            SELECT inserted.*, rooms.name AS room_name
