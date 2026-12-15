@@ -54,7 +54,7 @@ Pourquoi `ON CONFLICT` plutôt que d'intercepter l'erreur `23P01` : `pool.query`
 - Les jetons sont sans état côté serveur : la déconnexion consiste à supprimer le jeton côté client ; il reste techniquement valide jusqu'à son expiration (1 h).
 - Aucun cookie d'authentification n'est utilisé : le navigateur n'envoie jamais le jeton tout seul, il n'y a donc pas de risque CSRF à couvrir.
 - Les routes d'inscription et de connexion (fonctionnalités 1 et 2) produisent ce jeton avec `signAccessToken` (`backend/src/auth/tokens.ts`).
-- Les mots de passe sont hachés avec **bcrypt** (module `bcryptjs`, coût 10) : seul le hash est stocké, jamais le mot de passe en clair. Un hash corrompu ou inconnu est traité comme un échec de connexion, pas comme une erreur serveur.
+- Les mots de passe sont hachés avec **bcrypt** (module natif `bcrypt`, coût 10, qui calcule hors du fil principal pour ne pas bloquer les autres requêtes) : seul le hash est stocké, jamais le mot de passe en clair. Un hash corrompu ou inconnu est traité comme un échec de connexion, pas comme une erreur serveur.
 - À la connexion, l'erreur `401 INVALID_CREDENTIALS` est **identique** que l'e-mail soit inconnu ou que le mot de passe soit faux (une comparaison bcrypt est même effectuée sur un hash factice quand l'e-mail est inconnu), pour empêcher l'énumération de comptes.
 
 ## Frontend

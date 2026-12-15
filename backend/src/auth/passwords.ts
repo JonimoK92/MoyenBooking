@@ -1,5 +1,6 @@
-import bcrypt from "bcryptjs";
+import bcrypt from "bcrypt";
 
+// Module natif bcrypt : le calcul se fait hors du fil principal, les autres requêtes ne l'attendent pas.
 // Coût bcrypt : 10 est la valeur d'équilibre recommandée entre sécurité et latence.
 const BCRYPT_COST = 10;
 

@@ -15,96 +15,96 @@
 
 
 running (0m01.0s), 3/3 VUs, 0 complete and 0 interrupted iterations
-default   [   2% ] 3 VUs  00.6s/30s
+default   [   3% ] 3 VUs  00.9s/30s
 
-running (0m02.0s), 3/3 VUs, 0 complete and 0 interrupted iterations
-default   [   5% ] 3 VUs  01.6s/30s
+running (0m02.0s), 3/3 VUs, 3 complete and 0 interrupted iterations
+default   [   6% ] 3 VUs  01.9s/30s
 
-running (0m03.0s), 3/3 VUs, 1 complete and 0 interrupted iterations
-default   [   9% ] 3 VUs  02.6s/30s
+running (0m03.0s), 3/3 VUs, 6 complete and 0 interrupted iterations
+default   [  10% ] 3 VUs  02.9s/30s
 
-running (0m04.0s), 3/3 VUs, 3 complete and 0 interrupted iterations
-default   [  12% ] 3 VUs  03.6s/30s
+running (0m04.0s), 3/3 VUs, 9 complete and 0 interrupted iterations
+default   [  13% ] 3 VUs  03.9s/30s
 
-running (0m05.0s), 3/3 VUs, 4 complete and 0 interrupted iterations
-default   [  15% ] 3 VUs  04.6s/30s
+running (0m05.0s), 3/3 VUs, 9 complete and 0 interrupted iterations
+default   [  16% ] 3 VUs  04.9s/30s
 
-running (0m06.0s), 3/3 VUs, 7 complete and 0 interrupted iterations
-default   [  19% ] 3 VUs  05.6s/30s
+running (0m06.0s), 3/3 VUs, 12 complete and 0 interrupted iterations
+default   [  20% ] 3 VUs  05.9s/30s
 
-running (0m07.0s), 3/3 VUs, 7 complete and 0 interrupted iterations
-default   [  22% ] 3 VUs  06.6s/30s
+running (0m07.0s), 3/3 VUs, 15 complete and 0 interrupted iterations
+default   [  23% ] 3 VUs  06.9s/30s
 
-running (0m08.0s), 3/3 VUs, 10 complete and 0 interrupted iterations
-default   [  25% ] 3 VUs  07.6s/30s
+running (0m08.0s), 3/3 VUs, 18 complete and 0 interrupted iterations
+default   [  26% ] 3 VUs  07.9s/30s
 
-running (0m09.0s), 3/3 VUs, 10 complete and 0 interrupted iterations
-default   [  29% ] 3 VUs  08.6s/30s
+running (0m09.0s), 3/3 VUs, 21 complete and 0 interrupted iterations
+default   [  30% ] 3 VUs  08.9s/30s
 
-running (0m10.0s), 3/3 VUs, 13 complete and 0 interrupted iterations
-default   [  32% ] 3 VUs  09.6s/30s
+running (0m10.0s), 3/3 VUs, 24 complete and 0 interrupted iterations
+default   [  33% ] 3 VUs  09.9s/30s
 
-running (0m11.0s), 3/3 VUs, 14 complete and 0 interrupted iterations
-default   [  35% ] 3 VUs  10.6s/30s
+running (0m11.0s), 3/3 VUs, 24 complete and 0 interrupted iterations
+default   [  36% ] 3 VUs  10.9s/30s
 
-running (0m12.0s), 3/3 VUs, 16 complete and 0 interrupted iterations
-default   [  39% ] 3 VUs  11.6s/30s
+running (0m12.0s), 3/3 VUs, 27 complete and 0 interrupted iterations
+default   [  40% ] 3 VUs  11.9s/30s
 
-running (0m13.0s), 3/3 VUs, 17 complete and 0 interrupted iterations
-default   [  42% ] 3 VUs  12.6s/30s
+running (0m13.0s), 3/3 VUs, 30 complete and 0 interrupted iterations
+default   [  43% ] 3 VUs  12.9s/30s
 
-running (0m14.0s), 3/3 VUs, 19 complete and 0 interrupted iterations
-default   [  45% ] 3 VUs  13.6s/30s
+running (0m14.0s), 3/3 VUs, 33 complete and 0 interrupted iterations
+default   [  46% ] 3 VUs  13.9s/30s
 
-running (0m15.0s), 3/3 VUs, 20 complete and 0 interrupted iterations
-default   [  49% ] 3 VUs  14.6s/30s
+running (0m15.0s), 3/3 VUs, 36 complete and 0 interrupted iterations
+default   [  50% ] 3 VUs  14.9s/30s
 
-running (0m16.0s), 3/3 VUs, 20 complete and 0 interrupted iterations
-default   [  52% ] 3 VUs  15.6s/30s
+running (0m16.0s), 3/3 VUs, 36 complete and 0 interrupted iterations
+default   [  53% ] 3 VUs  15.9s/30s
 
-running (0m17.0s), 3/3 VUs, 22 complete and 0 interrupted iterations
-default   [  55% ] 3 VUs  16.6s/30s
+running (0m17.0s), 3/3 VUs, 39 complete and 0 interrupted iterations
+default   [  56% ] 3 VUs  16.9s/30s
 
-running (0m18.0s), 3/3 VUs, 23 complete and 0 interrupted iterations
-default   [  59% ] 3 VUs  17.6s/30s
+running (0m18.0s), 3/3 VUs, 42 complete and 0 interrupted iterations
+default   [  60% ] 3 VUs  17.9s/30s
 
-running (0m19.0s), 3/3 VUs, 24 complete and 0 interrupted iterations
-default   [  62% ] 3 VUs  18.6s/30s
+running (0m19.0s), 3/3 VUs, 45 complete and 0 interrupted iterations
+default   [  63% ] 3 VUs  18.9s/30s
 
-running (0m20.0s), 3/3 VUs, 27 complete and 0 interrupted iterations
-default   [  65% ] 3 VUs  19.6s/30s
+running (0m20.0s), 3/3 VUs, 48 complete and 0 interrupted iterations
+default   [  66% ] 3 VUs  19.9s/30s
 
-running (0m21.0s), 3/3 VUs, 29 complete and 0 interrupted iterations
-default   [  69% ] 3 VUs  20.6s/30s
+running (0m21.0s), 3/3 VUs, 48 complete and 0 interrupted iterations
+default   [  70% ] 3 VUs  20.9s/30s
 
-running (0m22.0s), 3/3 VUs, 30 complete and 0 interrupted iterations
-default   [  72% ] 3 VUs  21.6s/30s
+running (0m22.0s), 3/3 VUs, 51 complete and 0 interrupted iterations
+default   [  73% ] 3 VUs  21.9s/30s
 
-running (0m23.0s), 3/3 VUs, 32 complete and 0 interrupted iterations
-default   [  75% ] 3 VUs  22.6s/30s
+running (0m23.0s), 3/3 VUs, 54 complete and 0 interrupted iterations
+default   [  76% ] 3 VUs  22.9s/30s
 
-running (0m24.0s), 3/3 VUs, 33 complete and 0 interrupted iterations
-default   [  79% ] 3 VUs  23.6s/30s
+running (0m24.0s), 3/3 VUs, 57 complete and 0 interrupted iterations
+default   [  80% ] 3 VUs  23.9s/30s
 
-running (0m25.0s), 3/3 VUs, 35 complete and 0 interrupted iterations
-default   [  82% ] 3 VUs  24.6s/30s
+running (0m25.0s), 3/3 VUs, 60 complete and 0 interrupted iterations
+default   [  83% ] 3 VUs  24.9s/30s
 
-running (0m26.0s), 3/3 VUs, 37 complete and 0 interrupted iterations
-default   [  85% ] 3 VUs  25.6s/30s
+running (0m26.0s), 3/3 VUs, 60 complete and 0 interrupted iterations
+default   [  86% ] 3 VUs  25.9s/30s
 
-running (0m27.0s), 3/3 VUs, 39 complete and 0 interrupted iterations
-default   [  89% ] 3 VUs  26.6s/30s
+running (0m27.0s), 3/3 VUs, 63 complete and 0 interrupted iterations
+default   [  90% ] 3 VUs  26.9s/30s
 
-running (0m28.0s), 3/3 VUs, 40 complete and 0 interrupted iterations
-default   [  92% ] 3 VUs  27.6s/30s
+running (0m28.0s), 3/3 VUs, 66 complete and 0 interrupted iterations
+default   [  93% ] 3 VUs  27.9s/30s
 
-running (0m29.0s), 3/3 VUs, 41 complete and 0 interrupted iterations
-default   [  95% ] 3 VUs  28.6s/30s
+running (0m29.0s), 3/3 VUs, 69 complete and 0 interrupted iterations
+default   [  96% ] 3 VUs  28.9s/30s
 
-running (0m30.0s), 3/3 VUs, 43 complete and 0 interrupted iterations
-default   [  99% ] 3 VUs  29.6s/30s
+running (0m30.0s), 3/3 VUs, 72 complete and 0 interrupted iterations
+default   [ 100% ] 3 VUs  29.9s/30s
 
-running (0m31.0s), 2/3 VUs, 44 complete and 0 interrupted iterations
+running (0m31.0s), 3/3 VUs, 72 complete and 0 interrupted iterations
 default ↓ [ 100% ] 3 VUs  30s
 
 
@@ -114,23 +114,23 @@ default ↓ [ 100% ] 3 VUs  30s
     ✓ 'rate>0.99' rate=100.00%
 
     http_req_duration{case:TP01_login_ok}
-    ✓ 'p(95)<1000' p(95)=580.23ms
+    ✓ 'p(95)<1000' p(95)=94.24ms
 
     http_req_duration{case:TP02_login_mauvais_mdp}
-    ✓ 'p(95)<1000' p(95)=558.87ms
+    ✓ 'p(95)<1000' p(95)=67.99ms
 
     http_req_duration{case:TP03_register}
-    ✓ 'p(95)<1000' p(95)=502.06ms
+    ✓ 'p(95)<1000' p(95)=68.7ms
 
     http_req_duration{case:TP04_register_invalide}
-    ✗ 'p(95)<150' p(95)=151.97ms
+    ✓ 'p(95)<150' p(95)=1.51ms
 
 
   █ TOTAL RESULTS 
 
-    checks_total.......: 232     7.395282/s
-    checks_succeeded...: 100.00% 232 out of 232
-    checks_failed......: 0.00%   0 out of 232
+    checks_total.......: 377     12.104116/s
+    checks_succeeded...: 100.00% 377 out of 377
+    checks_failed......: 0.00%   0 out of 377
 
     ✓ inscription 201
     ✓ connexion 200
@@ -139,28 +139,27 @@ default ↓ [ 100% ] 3 VUs  30s
     ✓ TP04 inscription 400
 
     HTTP
-    http_req_duration...................: avg=201.01ms min=505µs   med=159.51ms max=1.23s    p(90)=402.28ms p(95)=502.82ms
-      { case:TP01_login_ok }............: avg=225.58ms min=80.23ms med=162.89ms max=1.23s    p(90)=351.13ms p(95)=580.23ms
-      { case:TP02_login_mauvais_mdp }...: avg=264.63ms min=76.12ms med=266.16ms max=776.15ms p(90)=431.26ms p(95)=558.87ms
-      { case:TP03_register }............: avg=238.59ms min=74.17ms med=221.16ms max=786.38ms p(90)=420.32ms p(95)=502.06ms
-      { case:TP04_register_invalide }...: avg=36ms     min=505µs   med=1.92ms   max=197.14ms p(90)=139.68ms p(95)=151.97ms
-      { expected_response:true }........: avg=234.32ms min=74.17ms med=184.76ms max=1.23s    p(90)=416.84ms p(95)=508.93ms
-    http_req_failed.....................: 39.65% 92 out of 232
-    http_reqs...........................: 232    7.395282/s
+    http_req_duration...................: avg=47.84ms  min=0s      med=55.16ms max=109.96ms p(90)=67.89ms p(95)=75.33ms
+      { case:TP01_login_ok }............: avg=67.4ms   min=50.64ms med=63.87ms max=109.96ms p(90)=89.96ms p(95)=94.24ms
+      { case:TP02_login_mauvais_mdp }...: avg=56.85ms  min=51.44ms med=55.51ms max=75.64ms  p(90)=62.57ms p(95)=67.99ms
+      { case:TP03_register }............: avg=56.97ms  min=49.96ms med=55.3ms  max=78.13ms  p(90)=63.52ms p(95)=68.7ms 
+      { case:TP04_register_invalide }...: avg=771.37µs min=0s      med=620.4µs max=2.23ms   p(90)=1.3ms   p(95)=1.51ms 
+      { expected_response:true }........: avg=60.42ms  min=49.96ms med=56.34ms max=109.96ms p(90)=73.39ms p(95)=85.56ms
+    http_req_failed.....................: 39.78% 150 out of 377
+    http_reqs...........................: 377    12.104116/s
 
     EXECUTION
-    iteration_duration..................: avg=2s       min=1.38s   med=2.01s    max=3.06s    p(90)=2.51s    p(95)=2.95s   
-    iterations..........................: 46     1.466306/s
-    vus.................................: 2      min=2         max=3
-    vus_max.............................: 3      min=3         max=3
+    iteration_duration..................: avg=1.24s    min=1.21s   med=1.23s   max=1.28s    p(90)=1.26s   p(95)=1.27s  
+    iterations..........................: 75     2.407981/s
+    vus.................................: 3      min=3          max=3
+    vus_max.............................: 3      min=3          max=3
 
     NETWORK
-    data_received.......................: 113 kB 3.6 kB/s
-    data_sent...........................: 53 kB  1.7 kB/s
+    data_received.......................: 184 kB 5.9 kB/s
+    data_sent...........................: 85 kB  2.7 kB/s
 
 
 
 
-running (0m31.4s), 0/3 VUs, 46 complete and 0 interrupted iterations
+running (0m31.1s), 0/3 VUs, 75 complete and 0 interrupted iterations
 default ✓ [ 100% ] 3 VUs  30s
-time="2026-12-15T22:36:40+01:00" level=error msg="thresholds on metrics 'http_req_duration{case:TP04_register_invalide}' have been crossed"
