@@ -45,13 +45,53 @@ Règle anti-chevauchement : la contrainte `bookings_no_overlap` (`EXCLUDE USING 
 - Seul l'algorithme HS256 est accepté : un jeton non signé (`alg: none`), signé avec un autre secret, expiré ou dont le `sub` n'est pas un UUID est refusé (401).
 - Les jetons sont sans état côté serveur : la déconnexion consiste à supprimer le jeton côté client ; il reste techniquement valide jusqu'à son expiration (1 h).
 - Aucun cookie d'authentification n'est utilisé : le navigateur n'envoie jamais le jeton tout seul, il n'y a donc pas de risque CSRF à couvrir.
-- Les routes d'inscription et de connexion (fonctionnalités 1 et 2) produiront ce jeton avec `signAccessToken` (`backend/src/auth/tokens.ts`).
+- Les routes d'inscription et de connexion (fonctionnalités 1 et 2) produisent ce jeton avec `signAccessToken` (`backend/src/auth/tokens.ts`).
+- Les mots de passe sont hachés avec **bcrypt** (module `bcryptjs`, coût 10) : seul le hash est stocké, jamais le mot de passe en clair. Un hash corrompu ou inconnu est traité comme un échec de connexion, pas comme une erreur serveur.
+- À la connexion, l'erreur `401 INVALID_CREDENTIALS` est **identique** que l'e-mail soit inconnu ou que le mot de passe soit faux (une comparaison bcrypt est même effectuée sur un hash factice quand l'e-mail est inconnu), pour empêcher l'énumération de comptes.
+
+## Frontend
+
+Application React + Vite dans [`frontend/`](frontend). Elle consomme l'API via un module partagé (`src/api/client.ts`) qui ajoute le jeton JWT de la session à chaque requête et traduit les erreurs `{ error: { code, message } }` en messages affichables.
+
+```bash
+cd frontend
+npm install
+npm run dev      # interface de développement (http://localhost:5173 par défaut)
+```
+
+L'URL de l'API se règle avec `VITE_API_URL` (fichier `frontend/.env`, par exemple `VITE_API_URL=http://localhost:3000`) ; par défaut `http://localhost:3000`.
+
+La session (jeton + profil) est conservée dans le `localStorage` ; la déconnexion supprime le jeton côté client (il reste valide côté serveur jusqu'à son expiration, 1 h).
 
 ## API
 
 Toutes les erreurs ont la forme `{ "error": { "code": "...", "message": "..." } }` ; les erreurs de validation ajoutent `details`. Les erreurs internes renvoient un message générique (500) sans détail technique.
 
 Les dates sont au format ISO 8601 **avec fuseau horaire** (`2030-01-02T10:00:00Z` ou `2030-01-02T11:00:00+01:00`).
+
+### `POST /api/auth/register` (publique)
+
+Crée un compte. Corps : `{ "username": "alice", "email": "alice@example.com", "password": "..." }`.
+
+| Code | Cas |
+|---|---|
+| 201 | Compte créé ; renvoie `{ "token", "user": { "id", "username", "email" } }` (jamais le hash) |
+| 400 `VALIDATION_ERROR` | Corps invalide : nom d'utilisateur hors 3-50 caractères, e-mail malformé, mot de passe hors 8-72 caractères, champ inconnu |
+| 409 `EMAIL_ALREADY_USED` | Un compte existe déjà avec cette adresse (unicité insensible à la casse) |
+| 409 `USERNAME_ALREADY_USED` | Nom d'utilisateur déjà pris |
+| 413 | Corps de plus de 10 ko |
+
+### `POST /api/auth/login` (publique)
+
+Connecte un utilisateur. Corps : `{ "email": "alice@example.com", "password": "..." }`.
+
+| Code | Cas |
+|---|---|
+| 200 | Connexion réussie ; renvoie `{ "token", "user": { "id", "username", "email" } }` |
+| 400 `VALIDATION_ERROR` | Corps invalide |
+| 401 `INVALID_CREDENTIALS` | E-mail inconnu **ou** mot de passe erroné (même message dans les deux cas) |
+
+Le jeton renvoyé s'utilise ensuite dans l'en-tête `Authorization: Bearer <jeton>` sur les routes authentifiées.
 
 ### `GET /api/health`
 
@@ -111,8 +151,8 @@ Le contrôle du propriétaire, de l'état « non annulée » et de l'état « pa
 Depuis le dossier `backend` :
 
 ```bash
-npm test          # tests unitaires (TU), sécurité (TS) et intégration HTTP sans base (TI01)
-npm run test:db   # tests d'intégration sur la base de test PostgreSQL (TI30 et suivants)
+npm test          # tests unitaires (TU), sécurité (TS) et intégration HTTP sans base (TI01-TI09)
+npm run test:db   # tests d'intégration sur la base de test PostgreSQL (TI10-TI17 auth, TI30 et suivants réservations)
 ```
 
 `npm test` n'a besoin d'aucune base de données. `npm run test:db` exige `DATABASE_URL` et `DATABASE_TEST_URL` dans `backend/.env` ; avant toute écriture, il vérifie que la base de test est distincte, que son nom se termine par `_test` (dans l'URL et via `current_database()`), applique le schéma puis vide les tables `bookings`, `rooms` et `users` de cette base uniquement. **Ne jamais pointer `DATABASE_TEST_URL` vers une base contenant des données à conserver.**
