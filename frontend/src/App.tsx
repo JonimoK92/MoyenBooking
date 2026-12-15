@@ -4,6 +4,7 @@ import { clearSession, getSession, saveSession, type SessionUser } from './auth/
 import type { AuthResponse } from './api/auth'
 import type { Room } from './api/rooms'
 import { NavBar, type Page } from './components/NavBar'
+import type { SlotSelection } from './lib/slots'
 import { LoginPage } from './pages/LoginPage'
 import { SignupPage } from './pages/SignupPage'
 import { RoomsPage } from './pages/RoomsPage'
@@ -15,7 +16,7 @@ type View = Page | 'login' | 'signup'
 function App() {
   const [user, setUser] = useState<SessionUser | null>(() => getSession()?.user ?? null)
   const [view, setView] = useState<View>('rooms')
-  const [selectedRoom, setSelectedRoom] = useState<Room | null>(null)
+  const [selection, setSelection] = useState<{ room: Room; slot: SlotSelection } | null>(null)
 
   function handleAuthenticated(auth: AuthResponse) {
     saveSession(auth)
@@ -26,19 +27,19 @@ function App() {
   function handleLogout() {
     clearSession()
     setUser(null)
-    setSelectedRoom(null)
+    setSelection(null)
     setView('login')
   }
 
   function navigateTo(page: Page) {
     if (page !== 'booking') {
-      setSelectedRoom(null)
+      setSelection(null)
     }
     setView(page)
   }
 
-  function openBooking(room: Room) {
-    setSelectedRoom(room)
+  function openBooking(room: Room, slot: SlotSelection) {
+    setSelection({ room, slot })
     setView('booking')
   }
 
@@ -63,9 +64,10 @@ function App() {
       <NavBar activePage={currentPage} user={user} onNavigate={navigateTo} onLogout={handleLogout} />
 
       <main className="app-content">
-        {view === 'booking' && selectedRoom ? (
+        {view === 'booking' && selection ? (
           <BookingPage
-            room={selectedRoom}
+            room={selection.room}
+            initialSlot={selection.slot}
             onBack={() => navigateTo('rooms')}
             onBooked={() => navigateTo('bookings')}
           />

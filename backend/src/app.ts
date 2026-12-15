@@ -39,7 +39,7 @@ export function createApp({ db, jwtSecret, now, frontendOrigin }: AppDependencie
   app.use("/api/auth", createAuthRouter(authService));
 
   const bookingService = createBookingService(createBookingRepository(db), now);
-  const roomRouter = createRoomRouter(createRoomRepository(db));
+  const roomRouter = createRoomRouter(createRoomRepository(db), now);
   app.use("/api/rooms", authenticate(jwtSecret), roomRouter);
   app.use("/api/bookings", authenticate(jwtSecret), createBookingRouter(bookingService));
 

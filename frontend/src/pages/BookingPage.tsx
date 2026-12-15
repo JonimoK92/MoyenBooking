@@ -1,34 +1,20 @@
 import { useState, type FormEvent } from "react";
 import { bookRoom, checkAvailability } from "../api/bookings";
 import { ApiError } from "../api/client";
-import { addMinutes, formatInstant, formatTimeRange, toIsoInstant, todayLocalDate } from "../lib/dates";
+import { SlotFields } from "../components/SlotFields";
+import { formatInstant, formatTimeRange } from "../lib/dates";
+import { toInstants, type SlotSelection } from "../lib/slots";
 import type { Room } from "../api/rooms";
 
 interface BookingPageProps {
   room: Room;
+  initialSlot: SlotSelection;
   onBack: () => void;
   onBooked: () => void;
 }
 
-// Créneaux proposés : de 08:00 à 19:30 toutes les 30 minutes.
-const START_TIMES: string[] = Array.from({ length: 24 }, (_, index) => {
-  const hour = 8 + Math.floor(index / 2);
-  const minute = index % 2 === 0 ? "00" : "30";
-  return `${String(hour).padStart(2, "0")}:${minute}`;
-});
-
-const DURATIONS = [
-  { minutes: 30, label: "30 minutes" },
-  { minutes: 60, label: "1 heure" },
-  { minutes: 90, label: "1 heure 30" },
-  { minutes: 120, label: "2 heures" },
-  { minutes: 180, label: "3 heures" },
-];
-
-export function BookingPage({ room, onBack, onBooked }: BookingPageProps) {
-  const [date, setDate] = useState(todayLocalDate());
-  const [startTime, setStartTime] = useState("09:00");
-  const [duration, setDuration] = useState(60);
+export function BookingPage({ room, initialSlot, onBack, onBooked }: BookingPageProps) {
+  const [slot, setSlot] = useState(initialSlot);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   // Étape de confirmation : le créneau est d'abord vérifié, puis validé explicitement.
@@ -42,8 +28,7 @@ export function BookingPage({ room, onBack, onBooked }: BookingPageProps) {
     setProposedSlot(null);
     setPending(true);
 
-    const startAt = toIsoInstant(date, startTime);
-    const endAt = addMinutes(startAt, duration);
+    const { startAt, endAt } = toInstants(slot);
 
     try {
       const availability = await checkAvailability(room.id, startAt, endAt);
@@ -101,45 +86,7 @@ export function BookingPage({ room, onBack, onBooked }: BookingPageProps) {
         </div>
 
         <form className="filter-form" onSubmit={handleCheck}>
-          <div className="filter-field">
-            <label htmlFor="booking-date">Date</label>
-            <input
-              id="booking-date"
-              type="date"
-              min={todayLocalDate()}
-              value={date}
-              onChange={(event) => setDate(event.target.value)}
-              required
-            />
-          </div>
-          <div className="filter-field">
-            <label htmlFor="booking-start">Heure de début</label>
-            <select
-              id="booking-start"
-              value={startTime}
-              onChange={(event) => setStartTime(event.target.value)}
-            >
-              {START_TIMES.map((time) => (
-                <option key={time} value={time}>
-                  {time}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="filter-field">
-            <label htmlFor="booking-duration">Durée</label>
-            <select
-              id="booking-duration"
-              value={duration}
-              onChange={(event) => setDuration(Number(event.target.value))}
-            >
-              {DURATIONS.map((option) => (
-                <option key={option.minutes} value={option.minutes}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </div>
+          <SlotFields slot={slot} onChange={setSlot} />
           <button type="submit" className="primary-button" disabled={pending}>
             {pending ? "Vérification…" : "Vérifier la disponibilité"}
           </button>

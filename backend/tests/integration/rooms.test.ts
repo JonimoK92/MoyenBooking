@@ -1,6 +1,6 @@
 import request from "supertest";
 import { signAccessToken } from "../../src/auth/tokens";
-import { createTestApp, TEST_JWT_SECRET, TEST_NOW } from "../helpers/app";
+import { createTestApp, createUnreachableDatabase, TEST_JWT_SECRET, TEST_NOW } from "../helpers/app";
 import type { Queryable } from "../../src/repositories/bookingRepository";
 
 function createFakeDatabase(rows: unknown[] = []): Queryable & {
@@ -61,6 +61,19 @@ describe("Routes des salles (sans base de données)", () => {
 
     expect(response.status).toBe(400);
     expect(response.body.error.code).toBe("VALIDATION_ERROR");
+  });
+
+  it("TI66 refuse un créneau passé avec 400 SLOT_IN_PAST sans interroger la base", async () => {
+    const db = createUnreachableDatabase();
+
+    const response = await request(createTestApp({ db }))
+      .get("/api/rooms")
+      .query({ startAt: "2029-12-31T10:00:00Z", endAt: "2029-12-31T11:00:00Z" })
+      .set("Authorization", `Bearer ${token}`);
+
+    expect(response.status).toBe(400);
+    expect(response.body.error.code).toBe("SLOT_IN_PAST");
+    expect(db.query).not.toHaveBeenCalled();
   });
 
   it("TI63 renvoie un instant figé cohérent : l'horloge de test est bien injectée", () => {

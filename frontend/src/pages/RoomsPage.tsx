@@ -1,9 +1,18 @@
 import { useEffect, useState } from "react";
 import { listRooms, type Room } from "../api/rooms";
 import { ApiError } from "../api/client";
+import { SlotFields } from "../components/SlotFields";
+import { formatDay, formatTimeRange } from "../lib/dates";
+import { getNextSlot, toInstants, type SlotSelection } from "../lib/slots";
+
+interface Search {
+  slot: SlotSelection;
+  minCapacity?: number;
+  amenity?: string;
+}
 
 interface RoomsPageProps {
-  onBookRoom: (room: Room) => void;
+  onBookRoom: (room: Room, slot: SlotSelection) => void;
 }
 
 export function RoomsPage({ onBookRoom }: RoomsPageProps) {
@@ -11,12 +20,17 @@ export function RoomsPage({ onBookRoom }: RoomsPageProps) {
   const [error, setError] = useState<string | null>(null);
   const [minCapacityInput, setMinCapacityInput] = useState("");
   const [amenityInput, setAmenityInput] = useState("");
-  const [filters, setFilters] = useState<{ minCapacity?: number; amenity?: string }>({});
+  const [slotInput, setSlotInput] = useState(getNextSlot);
+  // Dernière recherche lancée : c'est son créneau qui correspond aux disponibilités affichées.
+  const [search, setSearch] = useState<Search>({ slot: slotInput });
+  const searchedSlot = toInstants(search.slot);
 
   useEffect(() => {
     let cancelled = false;
 
-    listRooms(filters)
+    const { slot, ...filters } = search;
+
+    listRooms({ ...filters, ...toInstants(slot) })
       .then((result) => {
         if (!cancelled) {
           setRooms(result);
@@ -33,12 +47,15 @@ export function RoomsPage({ onBookRoom }: RoomsPageProps) {
     return () => {
       cancelled = true;
     };
-  }, [filters]);
+  }, [search]);
 
   function handleSearch(event: React.FormEvent) {
     event.preventDefault();
     const capacity = Number.parseInt(minCapacityInput, 10);
-    setFilters({
+    setRooms(null);
+    setError(null);
+    setSearch({
+      slot: slotInput,
       minCapacity: Number.isFinite(capacity) && capacity > 0 ? capacity : undefined,
       amenity: amenityInput.trim() || undefined,
     });
@@ -53,6 +70,7 @@ export function RoomsPage({ onBookRoom }: RoomsPageProps) {
 
       <section className="overlap-card" aria-label="Filtres de recherche">
         <form className="filter-form" onSubmit={handleSearch}>
+          <SlotFields slot={slotInput} onChange={setSlotInput} />
           <div className="filter-field">
             <label htmlFor="filter-capacity">Capacité minimum</label>
             <input
@@ -81,7 +99,11 @@ export function RoomsPage({ onBookRoom }: RoomsPageProps) {
       </section>
 
       <section aria-label="Liste des salles">
-        <h2 className="section-title">Salles disponibles</h2>
+        <h2 className="section-title">Salles</h2>
+        <p className="slot-summary">
+          Disponibilité le {formatDay(searchedSlot.startAt)},{" "}
+          {formatTimeRange(searchedSlot.startAt, searchedSlot.endAt)}
+        </p>
 
         {error && (
           <p className="form-error" role="alert">
@@ -92,12 +114,19 @@ export function RoomsPage({ onBookRoom }: RoomsPageProps) {
         {rooms === null ? (
           <p className="hint">Chargement des salles…</p>
         ) : rooms.length === 0 ? (
-          <p className="hint">Aucune salle ne correspond à ces critères.</p>
+          !error && <p className="hint">Aucune salle ne correspond à ces critères.</p>
         ) : (
           <div className="room-grid">
             {rooms.map((room) => (
               <article key={room.id} className="room-card">
-                <h3>{room.name}</h3>
+                <div className="room-card-header">
+                  <h3>{room.name}</h3>
+                  <span
+                    className={`status-badge ${room.available ? "badge-available" : "badge-occupied"}`}
+                  >
+                    {room.available ? "Disponible" : "Occupée"}
+                  </span>
+                </div>
                 <p className="room-capacity">{room.capacity} personnes</p>
                 {room.amenities.length > 0 ? (
                   <ul className="amenity-list">
@@ -112,10 +141,10 @@ export function RoomsPage({ onBookRoom }: RoomsPageProps) {
                 )}
                 <button
                   type="button"
-                  className="primary-button"
-                  onClick={() => onBookRoom(room)}
+                  className={room.available ? "primary-button" : "secondary-button"}
+                  onClick={() => onBookRoom(room, search.slot)}
                 >
-                  Réserver
+                  {room.available ? "Réserver" : "Choisir un autre créneau"}
                 </button>
               </article>
             ))}
