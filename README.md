@@ -185,3 +185,31 @@ Pour chaque cas, `npm run test:perf` vide la base de test, recrée les mêmes do
 Les mesures dépendent de la machine : k6, l'API et PostgreSQL y tournent ensemble, sans latence réseau.
 
 Numérotation des cas : TU (unitaires), TI (intégration), TP (performance), TS (sécurité). Plages réservées par fonctionnalité : 01-29 pour les fonctionnalités 1 et 2, 30-59 pour les fonctionnalités 4 et 5, 60 et plus pour la fonctionnalité 3.
+
+## Tests de performance par cas de test (k6)
+
+En complément de `npm run test:perf`, les scénarios [`backend/perfs/`](backend/perfs) couvrent chaque route avec un seuil de latence par cas (TP01 à TP12) ; ils ont servi aux campagnes documentées dans [`docs/fiche-de-tests.md`](docs/fiche-de-tests.md). Les requêtes d'authentification intègrent le coût CPU de bcrypt, leurs seuils sont donc plus souples.
+
+```bash
+# 1. Démarrer l'API sur la base de test, pour ne jamais écrire dans la base de développement
+cd backend
+DATABASE_URL="$DATABASE_TEST_URL" npx tsx src/server.ts
+
+# 2. Depuis un autre terminal : semer une salle et récupérer son identifiant
+psql "$DATABASE_TEST_URL" -t -A -q -c "INSERT INTO rooms (name, capacity, amenities) VALUES ('Salle Perf', 10, '{projecteur}') ON CONFLICT (name) DO UPDATE SET capacity = EXCLUDED.capacity RETURNING id;"
+
+# 3. Lancer les campagnes (k6 installé séparément : https://k6.io)
+K6_BASE_URL=http://localhost:3000 k6 run backend/perfs/auth.perf.js      # TP01-TP04
+K6_BASE_URL=http://localhost:3000 k6 run backend/perfs/rooms.perf.js     # TP05-TP07
+K6_BASE_URL=http://localhost:3000 ROOM_ID=<uuid-de-la-salle> k6 run backend/perfs/bookings.perf.js   # TP08-TP11
+K6_BASE_URL=http://localhost:3000 k6 run backend/perfs/stress.perf.js    # TP12
+```
+
+`bookings.perf.js` exige `ROOM_ID` et crée des réservations sur des créneaux uniques par campagne (décalés depuis 2030-01-02 d'après l'horodatage du lancement) pour rester reproductible sans conflit entre deux exécutions.
+
+## Documentation des tests
+
+- [`docs/plan-de-test.md`](docs/plan-de-test.md) : stratégie, environnement et liste des 125 cas (TU, TI, TS, TP01-TP12) ;
+- [`docs/fiche-de-tests.md`](docs/fiche-de-tests.md) : résultats d'exécution et anomalies relevées ;
+- [`docs/rapport-qualite.md`](docs/rapport-qualite.md) : synthèse qualité et limites ;
+- [`docs/exports/`](docs/exports) : sorties brutes des exécutions (Jest et k6).
