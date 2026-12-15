@@ -27,7 +27,11 @@ Tables :
 - `rooms` : salles (nom, capacité, équipements). La disponibilité n'est pas stockée : elle est calculée à partir des réservations actives.
 - `bookings` : réservations. Les créneaux sont semi-ouverts `[début, fin)` : 10h-11h et 11h-12h ne se chevauchent pas. Une annulation renseigne `cancelled_at` (la réservation reste dans l'historique et libère le créneau).
 
-Règle anti-chevauchement : la contrainte `bookings_no_overlap` (`EXCLUDE USING gist`) interdit, dans PostgreSQL lui-même, deux réservations actives qui se chevauchent sur la même salle. Elle protège aussi contre les requêtes simultanées ; la violation lève l'erreur SQLSTATE `23P01`, que l'API traduit en HTTP 409. Le refus des créneaux dans le passé est vérifié côté serveur (une contrainte `CHECK` ne peut pas utiliser `now()`).
+Règle anti-chevauchement : la contrainte `bookings_no_overlap` (`EXCLUDE USING gist`) interdit, dans PostgreSQL lui-même, deux réservations actives qui se chevauchent sur la même salle. Elle protège aussi contre les requêtes simultanées. L'API insère avec `ON CONFLICT ON CONSTRAINT bookings_no_overlap DO NOTHING` et répond 409 si rien n'a été inséré. Le refus des créneaux dans le passé est vérifié côté serveur (une contrainte `CHECK` ne peut pas utiliser `now()`).
+
+Verrou par salle : la contrainte seule garantit l'absence de doublon, mais des insertions simultanées sur le même créneau peuvent s'attendre mutuellement (deadlock `40P01`, constaté par TI39). L'insertion verrouille donc la ligne de la salle (`FOR NO KEY UPDATE`) : les réservations d'une même salle passent l'une après l'autre et les perdantes reçoivent un 409. Les autres salles ne sont pas bloquées.
+
+Pourquoi `ON CONFLICT` plutôt que d'intercepter l'erreur `23P01` : `pool.query` ferme la connexion PostgreSQL dès qu'une requête échoue, donc chaque refus obligeait à en rouvrir une. Mesuré par TP36 sur la machine de développement : p95 de 3 347 ms avant, 103 à 223 ms après.
 
 ## Variables d'environnement (`backend/.env`)
 
@@ -165,10 +169,19 @@ Le contrôle du propriétaire, de l'état « non annulée » et de l'état « pa
 Depuis le dossier `backend` :
 
 ```bash
-npm test          # tests unitaires (TU), sécurité (TS) et intégration HTTP sans base (TI01-TI09)
-npm run test:db   # tests d'intégration sur la base de test PostgreSQL (TI10-TI17 auth, TI30 et suivants réservations)
+npm test          # tests unitaires (TU), sécurité (TS) et intégration HTTP sans base (TI01)
+npm run test:db   # tests d'intégration sur la base de test PostgreSQL (TI30 et suivants)
+npm run test:perf # tests de performance k6 sur la base de test (TP30 à TP39, environ 4 minutes)
 ```
 
 `npm test` n'a besoin d'aucune base de données. `npm run test:db` exige `DATABASE_URL` et `DATABASE_TEST_URL` dans `backend/.env` ; avant toute écriture, il vérifie que la base de test est distincte, que son nom se termine par `_test` (dans l'URL et via `current_database()`), applique le schéma puis vide les tables `bookings`, `rooms` et `users` de cette base uniquement. **Ne jamais pointer `DATABASE_TEST_URL` vers une base contenant des données à conserver.**
+
+### Tests de performance
+
+Prérequis : [k6](https://grafana.com/docs/k6/latest/set-up/install-k6/) (`winget install GrafanaLabs.k6`) et la même configuration que `test:db`. Si `k6` n'est pas dans le `PATH`, indiquer son chemin dans la variable `K6_PATH`.
+
+Pour chaque cas, `npm run test:perf` vide la base de test, recrée les mêmes données, démarre l'API sur un port libre et lance k6. La commande échoue si un seuil n'est pas respecté. Les scénarios et leurs seuils sont dans [`scenarios.js`](backend/tests/performance/scenarios.js), les mesures de la dernière exécution complète dans [`resultats.md`](backend/tests/performance/resultats.md). Pour ne lancer que certains cas, sans modifier ce rapport : `npm run test:perf -- TP36 TP38`.
+
+Les mesures dépendent de la machine : k6, l'API et PostgreSQL y tournent ensemble, sans latence réseau.
 
 Numérotation des cas : TU (unitaires), TI (intégration), TP (performance), TS (sécurité). Plages réservées par fonctionnalité : 01-29 pour les fonctionnalités 1 et 2, 30-59 pour les fonctionnalités 4 et 5, 60 et plus pour la fonctionnalité 3.

@@ -41,9 +41,6 @@ export interface BookingRepository {
   cancel(userId: string, bookingId: string, now: Date): Promise<CancelBookingResult>;
 }
 
-// SQLSTATE levé par la contrainte d'exclusion bookings_no_overlap.
-const EXCLUSION_VIOLATION = "23P01";
-
 interface BookingRow {
   id: string;
   user_id: string;
@@ -70,14 +67,6 @@ function toBooking(row: BookingRow): Booking {
   };
 }
 
-function isExclusionViolation(error: unknown): boolean {
-  return (
-    typeof error === "object" &&
-    error !== null &&
-    (error as { code?: unknown }).code === EXCLUSION_VIOLATION
-  );
-}
-
 export function createBookingRepository(db: Queryable): BookingRepository {
   return {
     async checkAvailability(roomId, slot) {
@@ -97,28 +86,31 @@ export function createBookingRepository(db: Queryable): BookingRepository {
     },
 
     async create(userId, roomId, slot) {
-      try {
-        // L'INSERT ... SELECT n'insère rien si la salle n'existe pas.
-        // Les chevauchements sont refusés par la contrainte de la base, même en cas de concurrence.
-        const result = await db.query<BookingRow>(
-          `WITH inserted AS (
-             INSERT INTO bookings (user_id, room_id, start_at, end_at)
-             SELECT $1, rooms.id, $3, $4 FROM rooms WHERE rooms.id = $2
-             RETURNING ${BOOKING_COLUMNS}
-           )
-           SELECT inserted.*, rooms.name AS room_name
-           FROM inserted JOIN rooms ON rooms.id = inserted.room_id`,
-          [userId, roomId, slot.startAt, slot.endAt],
-        );
+      // La contrainte bookings_no_overlap refuse les chevauchements, même en cas de concurrence.
+      // Verrouiller la salle fait passer ses réservations une par une et évite les deadlocks.
+      // ON CONFLICT DO NOTHING signale le conflit sans lever d'erreur : avec une erreur,
+      // pool.query ferme la connexion et chaque refus obligerait à en rouvrir une.
+      const result = await db.query<BookingRow | { id: null }>(
+        `WITH room AS (
+           SELECT id, name FROM rooms WHERE id = $2 FOR NO KEY UPDATE
+         ), inserted AS (
+           INSERT INTO bookings (user_id, room_id, start_at, end_at)
+           SELECT $1, room.id, $3, $4 FROM room
+           ON CONFLICT ON CONSTRAINT bookings_no_overlap DO NOTHING
+           RETURNING ${BOOKING_COLUMNS}
+         )
+         SELECT inserted.*, room.name AS room_name FROM room LEFT JOIN inserted ON true`,
+        [userId, roomId, slot.startAt, slot.endAt],
+      );
 
-        const row = result.rows[0];
-        return row ? { status: "created", booking: toBooking(row) } : { status: "room_not_found" };
-      } catch (error) {
-        if (isExclusionViolation(error)) {
-          return { status: "slot_taken" };
-        }
-        throw error;
+      // Aucune ligne : salle inexistante. Ligne sans identifiant : créneau déjà pris.
+      const row = result.rows[0];
+      if (!row) {
+        return { status: "room_not_found" };
       }
+      return row.id === null
+        ? { status: "slot_taken" }
+        : { status: "created", booking: toBooking(row) };
     },
 
     async listByUser(userId) {
