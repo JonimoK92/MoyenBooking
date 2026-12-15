@@ -1,5 +1,6 @@
 import express from "express";
 import { authenticate } from "./middleware/authenticate";
+import { allowOrigin } from "./middleware/cors";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler";
 import { createBookingRepository, type Queryable } from "./repositories/bookingRepository";
 import { createRoomRepository } from "./repositories/roomRepository";
@@ -15,11 +16,18 @@ export interface AppDependencies {
   jwtSecret: string;
   /** Horloge utilisée par les règles métier ; injectable pour des tests déterministes. */
   now?: () => Date;
+  /** Origine de l'interface web ; absente, aucun autre site ne peut lire les réponses. */
+  frontendOrigin?: string;
 }
 
-export function createApp({ db, jwtSecret, now }: AppDependencies) {
+export function createApp({ db, jwtSecret, now, frontendOrigin }: AppDependencies) {
   const app = express();
   app.disable("x-powered-by");
+
+  // Avant tout le reste, pour que les réponses d'erreur soient aussi lisibles par l'interface.
+  if (frontendOrigin) {
+    app.use(allowOrigin(frontendOrigin));
+  }
 
   app.use(express.json({ limit: "10kb" }));
   app.get("/api/health", (_request, response) => {

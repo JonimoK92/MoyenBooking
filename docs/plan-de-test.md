@@ -13,11 +13,11 @@ MoyenBooking est une application web de réservation de salles. Ce document déc
 
 | Fonctionnalité | API | Interface |
 |---|---|---|
-| 1. Inscription | Tests automatisés | Tests manuels prévus |
-| 2. Connexion et session | Tests automatisés | Tests manuels prévus |
-| 3. Liste et filtres des salles | Tests automatisés | Tests manuels prévus |
-| 4. Réservation d'une salle | Tests automatisés | Tests manuels prévus |
-| 5. Historique et annulation | Tests automatisés | Tests manuels prévus |
+| 1. Inscription | Tests automatisés | Tests manuels |
+| 2. Connexion et session | Tests automatisés | Tests manuels |
+| 3. Liste et filtres des salles | Tests automatisés | Tests manuels |
+| 4. Réservation d'une salle | Tests automatisés | Tests manuels |
+| 5. Historique et annulation | Tests automatisés | Tests manuels |
 
 Hors périmètre : compatibilité entre navigateurs, accessibilité, déploiement et charge répartie sur plusieurs machines.
 
@@ -27,12 +27,12 @@ Le sujet demande au moins 10 cas par type.
 
 | Type | Préfixe | Nombre | Ce qui est testé | Outils |
 |---|---|---|---|---|
-| Unitaire | TU | 48 | Validation, règles métier et configuration, sans réseau ni base | Jest |
-| Intégration | TI | 38 | Routes HTTP : 13 cas sans base, 25 sur une vraie base PostgreSQL | Jest, Supertest |
-| Sécurité | TS | 27 | Authentification, jetons, injections, données privées, propriété des réservations | Jest, Supertest |
+| Unitaire | TU | 51 | Validation, règles métier et configuration, sans réseau ni base | Jest |
+| Intégration | TI | 42 | Routes HTTP : 15 cas sans base, 27 sur une vraie base PostgreSQL | Jest, Supertest |
+| Sécurité | TS | 28 | Authentification, jetons, injections, données privées, propriété des réservations | Jest, Supertest |
 | Performance | TP | 10 | Temps de réponse et erreurs sous charge | k6 |
 
-Les numéros indiquent la fonctionnalité : 01 à 29 pour les fonctionnalités 1 et 2, 30 à 59 pour les fonctionnalités 4 et 5, 60 et plus pour la fonctionnalité 3. Font exception TU01 à TU04 (configuration de la base) et TI01 (état de l'API).
+Les numéros indiquent la fonctionnalité : 01 à 29 pour les fonctionnalités 1 et 2, 30 à 59 pour les fonctionnalités 4 et 5, 60 et plus pour la fonctionnalité 3. Font exception TU01 à TU04 (configuration de la base), TI01 (état de l'API), et TU23 à TU25, TI18, TI19 et TS10 (accès depuis l'interface).
 
 ## Risques et priorités
 
@@ -46,6 +46,7 @@ Les numéros indiquent la fonctionnalité : 01 à 29 pour les fonctionnalités 1
 | Tests lancés par erreur sur la base de développement | Haute | TU01 à TU04 |
 | Découverte des comptes existants par le message de connexion | Moyenne | TU21, TU22, TS02 |
 | Erreur interne ou requête anormale mal gérée | Moyenne | TI09, TS08, TS38, TS39 |
+| Interface bloquée par le navigateur, ou API lisible par un autre site | Haute | TU23 à TU25, TI18, TI19, TS10 |
 | Ralentissement sous charge | Moyenne | TP30 à TP39 |
 
 L'API n'utilise pas de cookie : le jeton est envoyé dans l'en-tête `Authorization`. Un autre site ne peut donc pas déclencher une requête authentifiée à l'insu de l'utilisateur, et aucun test CSRF n'est prévu.
@@ -58,8 +59,8 @@ L'API n'utilise pas de cookie : le jeton est envoyé dans l'en-tête `Authorizat
 | **1.** Création du compte, refus d'un e-mail existant | TU14 à TU17, TI02, TI04, TI05, TI10 à TI12 | Messages affichés (manuel) |
 | **2.** Connexion et message d'erreur | TU12, TU13, TU18 à TU22, TI06, TI07, TI13 à TI15 | Message affiché (manuel) |
 | **2.** Session gardée jusqu'à la déconnexion | TU42, TI08, TI16, TS34 | Écart : le jeton expire après 1 h. Rechargement et déconnexion (manuel) |
-| **3.** Nom, capacité et disponibilité des salles | TI60 pour le nom et la capacité | Écart : la liste n'affiche pas la disponibilité, vérifiée au moment de réserver |
-| **3.** Filtres | TU60 à TU62, TI61, TI62 | Filtrage sur une vraie base : TI61 vérifie seulement les paramètres envoyés |
+| **3.** Nom, capacité et disponibilité des salles | TI60 et TI64 pour le nom et la capacité | Écart : la liste n'affiche pas la disponibilité, vérifiée au moment de réserver |
+| **3.** Filtres | TU60 à TU62, TI61, TI62, TI65 | Saisie à l'écran (manuel) |
 | **4.** Choix du créneau et disponibilité | TU30 à TU34, TU37, TU40, TU41, TI37, TI38 | Parcours à l'écran (manuel) |
 | **4.** Enregistrement et confirmation | TU36, TU38, TU39, TI30 à TI36, TI39 | Message de confirmation (manuel) |
 | **5.** Historique passé et à venir | TU44 à TU48, TI40, TI41, TS45 | Affichage (manuel) |
@@ -101,11 +102,11 @@ L'installation et les variables d'environnement sont décrites dans le [README](
 
 **Pour suspendre les tests :** la base de test est inaccessible, ou une anomalie empêche d'aller plus loin.
 
-**État au 15 décembre 2026 :** les deux premiers critères sont remplis, pas les deux derniers. L'anomalie bloquante A5 empêche l'interface de communiquer avec l'API.
+**État au 15 décembre 2026 :** les quatre critères sont remplis. Les cinq anomalies trouvées (A1 à A5) sont corrigées.
 
 ## Tests manuels de l'interface
 
-Ces cas **n'ont pas encore été exécutés** : ils sont suspendus jusqu'à la correction de A5. Chacun devra être accompagné d'une capture d'écran.
+Ces cas sont à exécuter après `npm run db:seed`. Les résultats et les captures d'écran sont dans la [fiche de tests](fiche-de-tests.md#tests-manuels-de-linterface).
 
 | Cas | Action | Résultat attendu |
 |---|---|---|

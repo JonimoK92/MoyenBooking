@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit",
     "db:schema": "tsx src/scripts/apply-schema.ts",
     "db:schema:test": "tsx src/scripts/apply-schema.ts --test",
+    "db:seed": "tsx src/scripts/apply-schema.ts --seed",
     "test": "jest --runInBand",
     "test:db": "jest --runInBand --config jest.db.config.cjs",
     "test:perf": "tsx tests/performance/run.ts"
