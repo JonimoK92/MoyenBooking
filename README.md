@@ -61,6 +61,8 @@ npm run dev      # interface de développement (http://localhost:5173 par défau
 
 L'URL de l'API se règle avec `VITE_API_URL` (fichier `frontend/.env`, par exemple `VITE_API_URL=http://localhost:3000`) ; par défaut `http://localhost:3000`.
 
+L'interface couvre les fonctionnalités 1 à 5 : inscription et connexion (`src/pages/SignupPage.tsx`, `src/pages/LoginPage.tsx`), liste des salles avec filtres capacité et équipement (`src/pages/RoomsPage.tsx`), réservation d'un créneau avec vérification puis étape de confirmation (`src/pages/BookingPage.tsx`), et historique des réservations avec annulation (`src/pages/MyBookingsPage.tsx`). La barre de navigation est un composant partagé (`src/components/NavBar.tsx`) ; les accès API passent par `src/api/`.
+
 La session (jeton + profil) est conservée dans le `localStorage` ; la déconnexion supprime le jeton côté client (il reste valide côté serveur jusqu'à son expiration, 1 h).
 
 ## API
@@ -92,6 +94,18 @@ Connecte un utilisateur. Corps : `{ "email": "alice@example.com", "password": ".
 | 401 `INVALID_CREDENTIALS` | E-mail inconnu **ou** mot de passe erroné (même message dans les deux cas) |
 
 Le jeton renvoyé s'utilise ensuite dans l'en-tête `Authorization: Bearer <jeton>` sur les routes authentifiées.
+
+### `GET /api/rooms` (authentifiée)
+
+Liste les salles, triées par nom. Filtres facultatifs : `?minCapacity=12` (capacité minimale) et `?amenity=vidéoprojecteur` (équipement exact).
+
+| Code | Cas |
+|---|---|
+| 200 | Tableau de salles : `{ "id", "name", "capacity", "amenities": [] }` |
+| 400 `VALIDATION_ERROR` | Filtre invalide (capacité non entière, nulle ou négative, filtre inconnu) |
+| 401 `UNAUTHENTICATED` | Jeton absent ou invalide |
+
+La disponibilité d'une salle n'est pas stockée : elle se vérifie avec `GET /api/bookings/availability` sur un créneau précis.
 
 ### `GET /api/health`
 
