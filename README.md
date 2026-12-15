@@ -175,8 +175,8 @@ Le contrôle du propriétaire, de l'état « non annulée » et de l'état « pa
 Depuis le dossier `backend` :
 
 ```bash
-npm test          # tests unitaires (TU), sécurité (TS) et intégration HTTP sans base (TI01)
-npm run test:db   # tests d'intégration sur la base de test PostgreSQL (TI30 et suivants)
+npm test          # tests unitaires (TU), sécurité (TS) et intégration HTTP sans base
+npm run test:db   # tests d'intégration et de sécurité sur la base de test PostgreSQL
 npm run test:perf # tests de performance k6 sur la base de test (TP30 à TP39, environ 4 minutes)
 ```
 
@@ -190,6 +190,33 @@ Pour chaque cas, `npm run test:perf` vide la base de test, recrée les mêmes do
 
 Les mesures dépendent de la machine : k6, l'API et PostgreSQL y tournent ensemble, sans latence réseau.
 
-Documents : [plan de test](docs/plan-de-test.md) et [fiche de tests avec les résultats](docs/fiche-de-tests.md).
+Numérotation des cas : TU (unitaires), TI (intégration), TP (performance), TS (sécurité). Plages réservées par fonctionnalité pour TU, TI et TS : 01-29 pour les fonctionnalités 1 et 2, 30-59 pour les fonctionnalités 4 et 5, 60 et plus pour la fonctionnalité 3.
 
-Numérotation des cas : TU (unitaires), TI (intégration), TP (performance), TS (sécurité). Plages réservées par fonctionnalité : 01-29 pour les fonctionnalités 1 et 2, 30-59 pour les fonctionnalités 4 et 5, 60 et plus pour la fonctionnalité 3.
+## Tests de performance par cas de test (k6)
+
+En complément de `npm run test:perf`, les scénarios [`backend/perfs/`](backend/perfs) couvrent chaque route avec un seuil de latence par cas (TP01 à TP12) ; ils ont servi aux campagnes documentées dans [`docs/fiche-de-tests.md`](docs/fiche-de-tests.md). Les requêtes d'authentification intègrent le coût CPU de bcrypt, leurs seuils sont donc plus souples.
+
+```bash
+# 1. Démarrer l'API sur la base de test, pour ne jamais écrire dans la base de développement
+cd backend
+DATABASE_URL="$DATABASE_TEST_URL" npx tsx src/server.ts
+
+# 2. Depuis un autre terminal : semer une salle et récupérer son identifiant
+psql "$DATABASE_TEST_URL" -t -A -q -c "INSERT INTO rooms (name, capacity, amenities) VALUES ('Salle Perf', 10, '{projecteur}') ON CONFLICT (name) DO UPDATE SET capacity = EXCLUDED.capacity RETURNING id;"
+
+# 3. Lancer les campagnes (k6 installé séparément : https://k6.io)
+K6_BASE_URL=http://localhost:3000 k6 run backend/perfs/auth.perf.js      # TP01-TP04
+K6_BASE_URL=http://localhost:3000 k6 run backend/perfs/rooms.perf.js     # TP05-TP07
+K6_BASE_URL=http://localhost:3000 ROOM_ID=<uuid-de-la-salle> k6 run backend/perfs/bookings.perf.js   # TP08-TP11
+K6_BASE_URL=http://localhost:3000 k6 run backend/perfs/stress.perf.js    # TP12
+```
+
+`bookings.perf.js` exige `ROOM_ID` et crée des réservations sur des créneaux uniques par campagne (décalés depuis 2030-01-02 d'après l'horodatage du lancement) pour rester reproductible sans conflit entre deux exécutions.
+
+## Documentation des tests
+
+- [`docs/plan-de-test.md`](docs/plan-de-test.md) : périmètre, stratégie, risques, couverture des exigences et environnement ;
+- [`docs/fiche-de-tests.md`](docs/fiche-de-tests.md) : les 143 cas automatisés et les 8 tests manuels, avec leurs résultats, et les anomalies ;
+- [`docs/rapport-qualite.md`](docs/rapport-qualite.md) : synthèse qualité et limites ;
+- [`docs/exports/`](docs/exports) : sorties brutes des exécutions (Jest et k6) ;
+- [`docs/captures/`](docs/captures) : captures d'écran des tests manuels de l'interface.

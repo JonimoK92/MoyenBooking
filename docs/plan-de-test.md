@@ -30,9 +30,9 @@ Le sujet demande au moins 10 cas par type.
 | Unitaire | TU | 51 | Validation, règles métier et configuration, sans réseau ni base | Jest |
 | Intégration | TI | 42 | Routes HTTP : 15 cas sans base, 27 sur une vraie base PostgreSQL | Jest, Supertest |
 | Sécurité | TS | 28 | Authentification, jetons, injections, données privées, propriété des réservations | Jest, Supertest |
-| Performance | TP | 10 | Temps de réponse et erreurs sous charge | k6 |
+| Performance | TP | 22 | Temps de réponse par route (TP01 à TP12), charge et concurrence (TP30 à TP39) | k6 |
 
-Les numéros indiquent la fonctionnalité : 01 à 29 pour les fonctionnalités 1 et 2, 30 à 59 pour les fonctionnalités 4 et 5, 60 et plus pour la fonctionnalité 3. Font exception TU01 à TU04 (configuration de la base), TI01 (état de l'API), et TU23 à TU25, TI18, TI19 et TS10 (accès depuis l'interface).
+Soit 143 cas automatisés. Pour les types TU, TI et TS, les numéros indiquent la fonctionnalité : 01 à 29 pour les fonctionnalités 1 et 2, 30 à 59 pour les fonctionnalités 4 et 5, 60 et plus pour la fonctionnalité 3. Font exception TU01 à TU04 (configuration de la base), TI01 (état de l'API), et TU23 à TU25, TI18, TI19 et TS10 (accès depuis l'interface).
 
 ## Risques et priorités
 
@@ -47,7 +47,7 @@ Les numéros indiquent la fonctionnalité : 01 à 29 pour les fonctionnalités 1
 | Découverte des comptes existants par le message de connexion | Moyenne | TU21, TU22, TS02 |
 | Erreur interne ou requête anormale mal gérée | Moyenne | TI09, TS08, TS38, TS39 |
 | Interface bloquée par le navigateur, ou API lisible par un autre site | Haute | TU23 à TU25, TI18, TI19, TS10 |
-| Ralentissement sous charge | Moyenne | TP30 à TP39 |
+| Ralentissement sous charge | Moyenne | TP01 à TP12, TP30 à TP39 |
 
 L'API n'utilise pas de cookie : le jeton est envoyé dans l'en-tête `Authorization`. Un autre site ne peut donc pas déclencher une requête authentifiée à l'insu de l'utilisateur, et aucun test CSRF n'est prévu.
 
@@ -87,7 +87,8 @@ L'installation et les variables d'environnement sont décrites dans le [README](
 | `npm run typecheck` | Vérification des types |
 | `npm test` | Tests unitaires, sécurité et intégration sans base |
 | `npm run test:db` | Tests d'intégration et de sécurité sur la base de test |
-| `npm run test:perf` | Tests de performance, environ 4 minutes |
+| `npm run test:perf` | Performance TP30 à TP39, environ 4 minutes |
+| `k6 run perfs/<fichier>.perf.js` | Performance TP01 à TP12, sur une API démarrée avec la base de test (étapes dans le README) |
 
 ## Critères
 
@@ -96,7 +97,7 @@ L'installation et les variables d'environnement sont décrites dans le [README](
 **Pour accepter la version :**
 
 - tous les cas automatisés réussissent ;
-- chaque scénario de performance respecte son seuil, avec 100 % de réponses attendues ;
+- chaque scénario de performance respecte son seuil, avec au moins 99 % de réponses attendues pour TP01 à TP12 et 100 % pour TP30 à TP39 ;
 - les tests manuels de l'interface sont exécutés ;
 - aucune anomalie bloquante ou majeure n'est ouverte.
 
@@ -132,7 +133,7 @@ Chaque anomalie reçoit un numéro, une gravité et un état dans la [fiche de t
 ## Limites connues
 
 - L'interface n'a aucun test automatisé.
-- L'inscription et la connexion n'ont pas de test de performance.
+- TP01 à TP12 utilisent une charge légère : seuls TP36, TP38 et TP39 vont jusqu'à 50 ou 100 utilisateurs.
 - Les mesures sont faites sur une seule machine, sans latence réseau : elles servent à comparer des versions, pas à prévoir les temps en production.
 - TS03 vérifie le hash transmis à la base, pas la réponse HTTP : la base simulée ne renvoie aucun utilisateur, ce qui affiche une erreur dans l'export. TI10 vérifie le parcours complet sur une vraie base.
 
