@@ -172,3 +172,31 @@ npm run test:db   # tests d'intégration sur la base de test PostgreSQL (TI10-TI
 `npm test` n'a besoin d'aucune base de données. `npm run test:db` exige `DATABASE_URL` et `DATABASE_TEST_URL` dans `backend/.env` ; avant toute écriture, il vérifie que la base de test est distincte, que son nom se termine par `_test` (dans l'URL et via `current_database()`), applique le schéma puis vide les tables `bookings`, `rooms` et `users` de cette base uniquement. **Ne jamais pointer `DATABASE_TEST_URL` vers une base contenant des données à conserver.**
 
 Numérotation des cas : TU (unitaires), TI (intégration), TP (performance), TS (sécurité). Plages réservées par fonctionnalité : 01-29 pour les fonctionnalités 1 et 2, 30-59 pour les fonctionnalités 4 et 5, 60 et plus pour la fonctionnalité 3.
+
+## Tests de performance (k6)
+
+Les scénarios k6 se trouvent dans [`backend/perfs/`](backend/perfs) : 12 cas tagués `TP01` à `TP12` avec des seuils de latence par cas (les requêtes d'authentification intègrent le coût CPU de bcrypt, leurs seuils sont donc plus souples).
+
+```bash
+# 1. Démarrer l'API sur la base de test, pour ne jamais écrire dans la base de développement
+cd backend
+DATABASE_URL="$DATABASE_TEST_URL" npx tsx src/server.ts
+
+# 2. Depuis un autre terminal : semer une salle et récupérer son identifiant
+psql "$DATABASE_TEST_URL" -t -A -q -c "INSERT INTO rooms (name, capacity, amenities) VALUES ('Salle Perf', 10, '{projecteur}') ON CONFLICT (name) DO UPDATE SET capacity = EXCLUDED.capacity RETURNING id;"
+
+# 3. Lancer les campagnes (k6 installé séparément : https://k6.io)
+K6_BASE_URL=http://localhost:3000 k6 run backend/perfs/auth.perf.js      # TP01-TP04
+K6_BASE_URL=http://localhost:3000 k6 run backend/perfs/rooms.perf.js     # TP05-TP07
+K6_BASE_URL=http://localhost:3000 ROOM_ID=<uuid-de-la-salle> k6 run backend/perfs/bookings.perf.js   # TP08-TP11
+K6_BASE_URL=http://localhost:3000 k6 run backend/perfs/stress.perf.js    # TP12
+```
+
+`bookings.perf.js` exige `ROOM_ID` et crée des réservations sur des créneaux uniques par campagne (décalés depuis 2030-01-02 d'après l'horodatage du lancement) pour rester reproductible sans conflit entre deux exécutions.
+
+## Documentation des tests
+
+- [`docs/plan-de-test.md`](docs/plan-de-test.md) : stratégie, environnement et liste des 126 cas (TU, TI, TS, TP) ;
+- [`docs/fiche-de-tests.md`](docs/fiche-de-tests.md) : résultats d'exécution et anomalies relevées ;
+- [`docs/rapport-qualite.md`](docs/rapport-qualite.md) : synthèse qualité et limites ;
+- [`docs/exports/`](docs/exports) : sorties brutes des exécutions (Jest et k6).

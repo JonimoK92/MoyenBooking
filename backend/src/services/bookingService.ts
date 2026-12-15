@@ -70,6 +70,14 @@ export function createBookingService(
             "SLOT_UNAVAILABLE",
             "Cette salle est déjà réservée sur tout ou partie de ce créneau.",
           );
+        case "deadlock":
+          // Second interblocage consécutif après le nouvel essai du dépôt : situation
+          // transitoire de contention, la requête doit être rejouée par le client.
+          throw new HttpError(
+            503,
+            "BOOKING_RETRY_NEEDED",
+            "La réservation n'a pas pu être traitée en raison d'une contention, veuillez réessayer.",
+          );
       }
     },
 

@@ -98,6 +98,18 @@ describe("Service de réservation : réserver une salle", () => {
     );
   });
 
+  it("TU53 transforme un interblocage persistant en erreur 503 BOOKING_RETRY_NEEDED", async () => {
+    const repository = createRepository({
+      create: jest.fn().mockResolvedValue({ status: "deadlock" }),
+    });
+
+    await expectHttpError(
+      createService(repository).bookRoom(userId, roomId, futureSlot),
+      503,
+      "BOOKING_RETRY_NEEDED",
+    );
+  });
+
   it("TU40 indique qu'un créneau occupé n'est pas disponible", async () => {
     const repository = createRepository({
       checkAvailability: jest.fn().mockResolvedValue({ roomExists: true, available: false }),
