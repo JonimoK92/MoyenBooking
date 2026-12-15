@@ -71,7 +71,7 @@ L'URL de l'API se règle avec `VITE_API_URL` (fichier `frontend/.env`, par exemp
 
 Le navigateur n'autorise ces appels que si l'API accepte l'adresse de l'interface (CORS). Si Vite démarre sur un autre port que 5173, ou si l'interface est ouverte avec `127.0.0.1`, indiquer l'adresse exacte dans `FRONTEND_URL` (`backend/.env`) puis redémarrer l'API.
 
-L'interface couvre les fonctionnalités 1 à 5 : inscription et connexion (`src/pages/SignupPage.tsx`, `src/pages/LoginPage.tsx`), liste des salles avec filtres capacité et équipement (`src/pages/RoomsPage.tsx`), réservation d'un créneau avec vérification puis étape de confirmation (`src/pages/BookingPage.tsx`), et historique des réservations avec annulation (`src/pages/MyBookingsPage.tsx`). La barre de navigation est un composant partagé (`src/components/NavBar.tsx`) ; les accès API passent par `src/api/`.
+L'interface couvre les fonctionnalités 1 à 5 : inscription et connexion (`src/pages/SignupPage.tsx`, `src/pages/LoginPage.tsx`), liste des salles avec leur disponibilité sur un créneau et des filtres capacité et équipement (`src/pages/RoomsPage.tsx`), réservation d'un créneau avec vérification puis étape de confirmation (`src/pages/BookingPage.tsx`), et historique des réservations avec annulation (`src/pages/MyBookingsPage.tsx`). La barre de navigation est un composant partagé (`src/components/NavBar.tsx`) ; les accès API passent par `src/api/`.
 
 La session (jeton + profil) est conservée dans le `localStorage` ; la déconnexion supprime le jeton côté client (il reste valide côté serveur jusqu'à son expiration, 1 h).
 
@@ -109,13 +109,16 @@ Le jeton renvoyé s'utilise ensuite dans l'en-tête `Authorization: Bearer <jeto
 
 Liste les salles, triées par nom. Filtres facultatifs : `?minCapacity=12` (capacité minimale) et `?amenity=vidéoprojecteur` (équipement exact).
 
+Avec `?startAt=&endAt=` (dates ISO 8601 avec fuseau, toujours ensemble), chaque salle contient aussi `available` : `true` si elle est libre sur tout le créneau. La réponse ne dit jamais qui a réservé.
+
 | Code | Cas |
 |---|---|
-| 200 | Tableau de salles : `{ "id", "name", "capacity", "amenities": [] }` |
-| 400 `VALIDATION_ERROR` | Filtre invalide (capacité non entière, nulle ou négative, filtre inconnu) |
+| 200 | Tableau de salles : `{ "id", "name", "capacity", "amenities": [] }`, avec `"available"` si un créneau est demandé |
+| 400 `VALIDATION_ERROR` | Filtre invalide (capacité non entière, nulle ou négative, filtre inconnu, créneau incomplet ou inversé) |
+| 400 `SLOT_IN_PAST` | Le créneau ne commence pas dans le futur |
 | 401 `UNAUTHENTICATED` | Jeton absent ou invalide |
 
-La disponibilité d'une salle n'est pas stockée : elle se vérifie avec `GET /api/bookings/availability` sur un créneau précis.
+La disponibilité d'une salle n'est pas stockée : elle est calculée à partir des réservations actives. Pour une seule salle, utiliser `GET /api/bookings/availability`.
 
 ### `GET /api/health`
 
@@ -177,7 +180,7 @@ Depuis le dossier `backend` :
 ```bash
 npm test          # tests unitaires (TU), sécurité (TS) et intégration HTTP sans base
 npm run test:db   # tests d'intégration et de sécurité sur la base de test PostgreSQL
-npm run test:perf # tests de performance k6 sur la base de test (TP30 à TP39, environ 4 minutes)
+npm run test:perf # tests de performance k6 sur la base de test (TP30 à TP40, environ 5 minutes)
 ```
 
 `npm test` n'a besoin d'aucune base de données. `npm run test:db` exige `DATABASE_URL` et `DATABASE_TEST_URL` dans `backend/.env` ; avant toute écriture, il vérifie que la base de test est distincte, que son nom se termine par `_test` (dans l'URL et via `current_database()`), applique le schéma puis vide les tables `bookings`, `rooms` et `users` de cette base uniquement. **Ne jamais pointer `DATABASE_TEST_URL` vers une base contenant des données à conserver.**
@@ -216,7 +219,7 @@ K6_BASE_URL=http://localhost:3000 k6 run backend/perfs/stress.perf.js    # TP12
 ## Documentation des tests
 
 - [`docs/plan-de-test.md`](docs/plan-de-test.md) : périmètre, stratégie, risques, couverture des exigences et environnement ;
-- [`docs/fiche-de-tests.md`](docs/fiche-de-tests.md) : les 143 cas automatisés et les 8 tests manuels, avec leurs résultats, et les anomalies ;
+- [`docs/fiche-de-tests.md`](docs/fiche-de-tests.md) : les 150 cas automatisés et les 9 tests manuels, avec leurs résultats, et les anomalies ;
 - [`docs/rapport-qualite.md`](docs/rapport-qualite.md) : synthèse qualité et limites ;
 - [`docs/exports/`](docs/exports) : sorties brutes des exécutions (Jest et k6) ;
 - [`docs/captures/`](docs/captures) : captures d'écran des tests manuels de l'interface.

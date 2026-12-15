@@ -67,18 +67,24 @@ function toBooking(row: BookingRow): Booking {
   };
 }
 
+/**
+ * Sous-requête SQL : réservations actives d'une salle qui chevauchent un créneau semi-ouvert.
+ * Les arguments sont des noms de colonnes ou des paramètres ($1), jamais des valeurs du client.
+ */
+export function overlappingBookings(roomId: string, startAt: string, endAt: string): string {
+  return `SELECT 1 FROM bookings
+          WHERE room_id = ${roomId}
+            AND cancelled_at IS NULL
+            AND tstzrange(start_at, end_at, '[)') && tstzrange(${startAt}, ${endAt}, '[)')`;
+}
+
 export function createBookingRepository(db: Queryable): BookingRepository {
   return {
     async checkAvailability(roomId, slot) {
       const result = await db.query<{ room_exists: boolean; available: boolean }>(
         `SELECT
            EXISTS (SELECT 1 FROM rooms WHERE id = $1) AS room_exists,
-           NOT EXISTS (
-             SELECT 1 FROM bookings
-             WHERE room_id = $1
-               AND cancelled_at IS NULL
-               AND tstzrange(start_at, end_at, '[)') && tstzrange($2, $3, '[)')
-           ) AS available`,
+           NOT EXISTS (${overlappingBookings("$1", "$2", "$3")}) AS available`,
         [roomId, slot.startAt, slot.endAt],
       );
       const row = result.rows[0];

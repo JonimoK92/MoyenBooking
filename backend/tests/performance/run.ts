@@ -28,6 +28,7 @@ const TITLES: Record<string, string> = {
   TP37: "500 annulations par 10 utilisateurs simultanés",
   TP38: "Charge mixte jusqu'à 50 utilisateurs",
   TP39: "Pic de charge de 5 à 100 utilisateurs en 2 s",
+  TP40: "Liste des 22 salles avec leur disponibilité à 100 requêtes/s",
 };
 
 const ROOM_COUNT = 20;
@@ -90,7 +91,8 @@ async function seed(pool: Pool, caseId: string) {
   // Demain à minuit UTC : tous les créneaux visés sont dans le futur.
   const firstSlot = Math.ceil(Date.now() / (24 * HOUR)) * 24 * HOUR;
   const cancellable: { id: string; owner: number }[] = [];
-  if (caseId === "TP37") {
+  // TP37 annule ces réservations ; TP40 s'en sert pour avoir une salle occupée à chaque créneau.
+  if (caseId === "TP37" || caseId === "TP40") {
     const { rows } = await pool.query<{ id: string; user_id: string }>(
       `INSERT INTO bookings (user_id, room_id, start_at, end_at)
        SELECT ($1::uuid[])[1 + n % $2::int], $3,

@@ -22,6 +22,11 @@ export function formatInstant(isoInstant: string): string {
   });
 }
 
+/** Formate le jour d'un instant ISO en français : « mercredi 2 janvier 2030 ». */
+export function formatDay(isoInstant: string): string {
+  return new Date(isoInstant).toLocaleDateString("fr-FR", { dateStyle: "full" });
+}
+
 /** Intervalle semi-ouvert [début, fin) affiché « 10:00 – 11:00 ». */
 export function formatTimeRange(startAt: string, endAt: string): string {
   const format = (iso: string) =>
@@ -29,9 +34,10 @@ export function formatTimeRange(startAt: string, endAt: string): string {
   return `${format(startAt)} – ${format(endAt)}`;
 }
 
-/** Date du jour au format aaaa-mm-jj, dans le fuseau local. */
-export function todayLocalDate(): string {
+/** Date du jour, décalée de daysAhead jours, au format aaaa-mm-jj et dans le fuseau local. */
+export function todayLocalDate(daysAhead = 0): string {
   const now = new Date();
+  now.setDate(now.getDate() + daysAhead);
   const offset = now.getTimezoneOffset() * 60_000;
   return new Date(now.getTime() - offset).toISOString().slice(0, 10);
 }

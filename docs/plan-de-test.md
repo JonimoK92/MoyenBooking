@@ -27,19 +27,19 @@ Le sujet demande au moins 10 cas par type.
 
 | Type | Préfixe | Nombre | Ce qui est testé | Outils |
 |---|---|---|---|---|
-| Unitaire | TU | 51 | Validation, règles métier et configuration, sans réseau ni base | Jest |
-| Intégration | TI | 42 | Routes HTTP : 15 cas sans base, 27 sur une vraie base PostgreSQL | Jest, Supertest |
-| Sécurité | TS | 28 | Authentification, jetons, injections, données privées, propriété des réservations | Jest, Supertest |
-| Performance | TP | 22 | Temps de réponse par route (TP01 à TP12), charge et concurrence (TP30 à TP39) | k6 |
+| Unitaire | TU | 53 | Validation, règles métier et configuration, sans réseau ni base | Jest |
+| Intégration | TI | 45 | Routes HTTP : 16 cas sans base, 29 sur une vraie base PostgreSQL | Jest, Supertest |
+| Sécurité | TS | 29 | Authentification, jetons, injections, données privées, propriété des réservations | Jest, Supertest |
+| Performance | TP | 23 | Temps de réponse par route (TP01 à TP12), charge et concurrence (TP30 à TP40) | k6 |
 
-Soit 143 cas automatisés. Pour les types TU, TI et TS, les numéros indiquent la fonctionnalité : 01 à 29 pour les fonctionnalités 1 et 2, 30 à 59 pour les fonctionnalités 4 et 5, 60 et plus pour la fonctionnalité 3. Font exception TU01 à TU04 (configuration de la base), TI01 (état de l'API), et TU23 à TU25, TI18, TI19 et TS10 (accès depuis l'interface).
+Soit 150 cas automatisés. Pour les types TU, TI et TS, les numéros indiquent la fonctionnalité : 01 à 29 pour les fonctionnalités 1 et 2, 30 à 59 pour les fonctionnalités 4 et 5, 60 et plus pour la fonctionnalité 3. Font exception TU01 à TU04 (configuration de la base), TI01 (état de l'API), et TU23 à TU25, TI18, TI19 et TS10 (accès depuis l'interface).
 
 ## Risques et priorités
 
 | Risque | Priorité | Cas associés |
 |---|---|---|
 | Double réservation d'un créneau | Haute | TI31 à TI35, TI39, TP36 |
-| Accès aux réservations d'un autre utilisateur | Haute | TU35, TU49, TU50, TS36, TS44, TS45 |
+| Accès aux réservations d'un autre utilisateur | Haute | TU35, TU49, TU50, TS36, TS44, TS45, TS62 |
 | Connexion contournée ou jeton falsifié | Haute | TU43, TI17, TS05, TS06, TS30 à TS35, TS40 à TS42, TS60, TS61 |
 | Fuite du mot de passe ou de son hash | Haute | TU14, TU15, TI10, TS01, TS03, TS09 |
 | Injection SQL | Haute | TS07, TS35, TS37, TS43, TI61 |
@@ -47,7 +47,7 @@ Soit 143 cas automatisés. Pour les types TU, TI et TS, les numéros indiquent l
 | Découverte des comptes existants par le message de connexion | Moyenne | TU21, TU22, TS02 |
 | Erreur interne ou requête anormale mal gérée | Moyenne | TI09, TS08, TS38, TS39 |
 | Interface bloquée par le navigateur, ou API lisible par un autre site | Haute | TU23 à TU25, TI18, TI19, TS10 |
-| Ralentissement sous charge | Moyenne | TP01 à TP12, TP30 à TP39 |
+| Ralentissement sous charge | Moyenne | TP01 à TP12, TP30 à TP40 |
 
 L'API n'utilise pas de cookie : le jeton est envoyé dans l'en-tête `Authorization`. Un autre site ne peut donc pas déclencher une requête authentifiée à l'insu de l'utilisateur, et aucun test CSRF n'est prévu.
 
@@ -59,7 +59,7 @@ L'API n'utilise pas de cookie : le jeton est envoyé dans l'en-tête `Authorizat
 | **1.** Création du compte, refus d'un e-mail existant | TU14 à TU17, TI02, TI04, TI05, TI10 à TI12 | Messages affichés (manuel) |
 | **2.** Connexion et message d'erreur | TU12, TU13, TU18 à TU22, TI06, TI07, TI13 à TI15 | Message affiché (manuel) |
 | **2.** Session gardée jusqu'à la déconnexion | TU42, TI08, TI16, TS34 | Écart : le jeton expire après 1 h. Rechargement et déconnexion (manuel) |
-| **3.** Nom, capacité et disponibilité des salles | TI60 et TI64 pour le nom et la capacité | Écart : la liste n'affiche pas la disponibilité, vérifiée au moment de réserver |
+| **3.** Nom, capacité et disponibilité des salles | TI60, TI64, TU63, TU64, TI66 à TI68, TS62 | Affichage (manuel) |
 | **3.** Filtres | TU60 à TU62, TI61, TI62, TI65 | Saisie à l'écran (manuel) |
 | **4.** Choix du créneau et disponibilité | TU30 à TU34, TU37, TU40, TU41, TI37, TI38 | Parcours à l'écran (manuel) |
 | **4.** Enregistrement et confirmation | TU36, TU38, TU39, TI30 à TI36, TI39 | Message de confirmation (manuel) |
@@ -87,7 +87,7 @@ L'installation et les variables d'environnement sont décrites dans le [README](
 | `npm run typecheck` | Vérification des types |
 | `npm test` | Tests unitaires, sécurité et intégration sans base |
 | `npm run test:db` | Tests d'intégration et de sécurité sur la base de test |
-| `npm run test:perf` | Performance TP30 à TP39, environ 4 minutes |
+| `npm run test:perf` | Performance TP30 à TP40, environ 5 minutes |
 | `k6 run perfs/<fichier>.perf.js` | Performance TP01 à TP12, sur une API démarrée avec la base de test (étapes dans le README) |
 
 ## Critères
@@ -97,13 +97,13 @@ L'installation et les variables d'environnement sont décrites dans le [README](
 **Pour accepter la version :**
 
 - tous les cas automatisés réussissent ;
-- chaque scénario de performance respecte son seuil, avec au moins 99 % de réponses attendues pour TP01 à TP12 et 100 % pour TP30 à TP39 ;
+- chaque scénario de performance respecte son seuil, avec au moins 99 % de réponses attendues pour TP01 à TP12 et 100 % pour TP30 à TP40 ;
 - les tests manuels de l'interface sont exécutés ;
 - aucune anomalie bloquante ou majeure n'est ouverte.
 
 **Pour suspendre les tests :** la base de test est inaccessible, ou une anomalie empêche d'aller plus loin.
 
-**État au 15 décembre 2026 :** les quatre critères sont remplis. Les cinq anomalies trouvées (A1 à A5) sont corrigées.
+**État au 15 décembre 2026 :** le deuxième critère n'est pas rempli : TP04 dépasse son seuil (anomalie A6, gravité moyenne, ouverte). Les trois autres le sont. Les anomalies A1 à A5 sont corrigées.
 
 ## Tests manuels de l'interface
 
@@ -119,6 +119,7 @@ Ces cas sont à exécuter après `npm run db:seed`. Les résultats et les captur
 | M06 | Vérifier un créneau libre puis confirmer | Message de confirmation, réservation visible dans l'historique |
 | M07 | Vérifier un créneau déjà pris | Message indiquant que la salle est déjà réservée |
 | M08 | Annuler une réservation à venir | Statut « Annulée », créneau de nouveau libre |
+| M09 | Choisir un créneau dans la liste des salles, avec une salle déjà réservée | « Occupée » pour cette salle, « Disponible » pour les autres, créneau repris dans la page de réservation |
 
 ## Gestion des anomalies
 

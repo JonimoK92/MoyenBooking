@@ -5,11 +5,15 @@ export interface Room {
   name: string;
   capacity: number;
   amenities: string[];
+  /** Présent si un créneau a été demandé. */
+  available?: boolean;
 }
 
 export interface RoomFilters {
   minCapacity?: number;
   amenity?: string;
+  startAt?: string;
+  endAt?: string;
 }
 
 export function listRooms(filters: RoomFilters = {}): Promise<Room[]> {
@@ -19,6 +23,10 @@ export function listRooms(filters: RoomFilters = {}): Promise<Room[]> {
   }
   if (filters.amenity) {
     params.set("amenity", filters.amenity);
+  }
+  if (filters.startAt && filters.endAt) {
+    params.set("startAt", filters.startAt);
+    params.set("endAt", filters.endAt);
   }
   const query = params.toString();
 

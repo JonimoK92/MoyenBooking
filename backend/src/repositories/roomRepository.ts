@@ -1,15 +1,18 @@
-import type { Queryable } from "./bookingRepository";
+import { overlappingBookings, type Queryable, type TimeSlot } from "./bookingRepository";
 
 export interface Room {
   id: string;
   name: string;
   capacity: number;
   amenities: string[];
+  /** Présent seulement si un créneau est demandé : la salle est-elle libre sur tout ce créneau ? */
+  available?: boolean;
 }
 
 export interface RoomFilters {
   minCapacity?: number;
   amenity?: string;
+  slot?: TimeSlot;
 }
 
 export interface RoomRepository {
@@ -32,9 +35,16 @@ export function createRoomRepository(db: Queryable): RoomRepository {
         conditions.push(`$${params.length} = ANY(amenities)`);
       }
 
+      let columns = "id, name, capacity, amenities";
+      if (filters.slot) {
+        params.push(filters.slot.startAt, filters.slot.endAt);
+        const [startAt, endAt] = [`$${params.length - 1}`, `$${params.length}`];
+        columns += `, NOT EXISTS (${overlappingBookings("rooms.id", startAt, endAt)}) AS available`;
+      }
+
       const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
-      const result = await db.query<{ id: string; name: string; capacity: number; amenities: string[] }>(
-        `SELECT id, name, capacity, amenities FROM rooms ${whereClause} ORDER BY name`,
+      const result = await db.query<Room>(
+        `SELECT ${columns} FROM rooms ${whereClause} ORDER BY name`,
         params,
       );
 

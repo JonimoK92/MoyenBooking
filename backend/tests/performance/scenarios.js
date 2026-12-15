@@ -62,6 +62,19 @@ function checkAvailability() {
   });
 }
 
+function listRoomsWithAvailability() {
+  // Les réservations préparées par run.ts occupent les créneaux 1 à 500.
+  const { startAt, endAt } = slot(1 + (exec.scenario.iterationInTest % 500));
+  const response = http.get(
+    `${BASE_URL}/api/rooms?startAt=${startAt}&endAt=${endAt}`,
+    params(pick(data.tokens), [200]),
+  );
+  check(response, {
+    "statut attendu": (r) => r.status === 200,
+    "une seule salle occupée": (r) => r.json().filter((room) => !room.available).length === 1,
+  });
+}
+
 function listBookings(token, expectedLength) {
   const response = http.get(`${BASE_URL}/api/bookings/me`, params(token, [200]));
   check(response, {
@@ -175,6 +188,7 @@ const CASES = {
     p95: 1000,
     run: checkAvailability,
   },
+  TP40: { scenario: constantRate(100), p95: 200, run: listRoomsWithAvailability },
 };
 
 const current = CASES[__ENV.CASE];

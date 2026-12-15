@@ -30,18 +30,19 @@ export function getBookingStatus(booking: Booking, now: Date): BookingStatus {
 
 const roomNotFound = () => new HttpError(404, "ROOM_NOT_FOUND", "Salle introuvable.");
 
+/** Refuse un créneau déjà commencé à l'instant donné. */
+export function assertSlotInFuture(slot: TimeSlot, at: Date): void {
+  if (slot.startAt.getTime() <= at.getTime()) {
+    throw new HttpError(400, "SLOT_IN_PAST", "Le créneau doit commencer dans le futur.");
+  }
+}
+
 export function createBookingService(
   repository: BookingRepository,
   now: () => Date = () => new Date(),
 ): BookingService {
   function withStatus(booking: Booking, at: Date): BookingView {
     return { ...booking, status: getBookingStatus(booking, at) };
-  }
-
-  function assertSlotInFuture(slot: TimeSlot, at: Date): void {
-    if (slot.startAt.getTime() <= at.getTime()) {
-      throw new HttpError(400, "SLOT_IN_PAST", "Le créneau doit commencer dans le futur.");
-    }
   }
 
   return {

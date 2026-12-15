@@ -170,6 +170,20 @@
   margin: 0;
 }
 
+.room-card-header {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.slot-summary {
+  margin: -0.5rem 0 1rem;
+  text-align: center;
+  color: #6b7280;
+  font-size: 0.875rem;
+}
+
 .room-capacity {
   margin: 0;
   color: #6b7280;
@@ -287,7 +301,8 @@
   color: var(--color-primary-dark);
 }
 
-.badge-ongoing {
+.badge-ongoing,
+.badge-available {
   background: #dcfce7;
   color: var(--color-success);
 }
@@ -297,7 +312,8 @@
   color: #4b5563;
 }
 
-.badge-cancelled {
+.badge-cancelled,
+.badge-occupied {
   background: #fee2e2;
   color: var(--color-danger);
 }

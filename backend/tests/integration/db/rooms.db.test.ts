@@ -4,7 +4,7 @@ import type { Pool } from "pg";
 import request from "supertest";
 import { signAccessToken } from "../../../src/auth/tokens";
 import { createTestApp, TEST_JWT_SECRET } from "../../helpers/app";
-import { clearTestDatabase, connectTestDatabase } from "../../helpers/testDatabase";
+import { clearTestDatabase, connectTestDatabase, insertRoom, insertUser } from "../../helpers/testDatabase";
 
 const seedPath = path.resolve(__dirname, "../../../db/seed.sql");
 const token = signAccessToken("11111111-1111-4111-8111-111111111111", TEST_JWT_SECRET);
@@ -20,6 +20,22 @@ function listRooms(query: Record<string, string> = {}) {
     .get("/api/rooms")
     .query(query)
     .set("Authorization", `Bearer ${token}`);
+}
+
+const SLOT = { startAt: "2030-01-02T10:00:00Z", endAt: "2030-01-02T11:00:00Z" };
+
+async function insertBooking(
+  userId: string,
+  roomId: string,
+  startAt: string,
+  endAt: string,
+  cancelled = false,
+): Promise<void> {
+  await pool.query(
+    `INSERT INTO bookings (user_id, room_id, start_at, end_at, cancelled_at)
+     VALUES ($1, $2, $3, $4, CASE WHEN $5 THEN now() END)`,
+    [userId, roomId, startAt, endAt, cancelled],
+  );
 }
 
 beforeAll(async () => {
@@ -60,5 +76,54 @@ describe("Salles de départ et filtres (base de test PostgreSQL)", () => {
 
     expect(response.status).toBe(200);
     expect(response.body.map((room: { name: string }) => room.name)).toEqual(["Grande équipée"]);
+  });
+});
+
+describe("Disponibilité des salles sur un créneau (base de test PostgreSQL)", () => {
+  it("TI67 marque occupée une salle dont une réservation active chevauche le créneau", async () => {
+    const userId = await insertUser(pool, "alice");
+    const occupied = await insertRoom(pool, "A occupée");
+    const cancelled = await insertRoom(pool, "B annulée");
+    const adjacent = await insertRoom(pool, "C créneaux adjacents");
+    await insertRoom(pool, "D libre");
+    await insertBooking(userId, occupied, "2030-01-02T10:30:00Z", "2030-01-02T12:00:00Z");
+    await insertBooking(userId, cancelled, SLOT.startAt, SLOT.endAt, true);
+    await insertBooking(userId, adjacent, "2030-01-02T09:00:00Z", SLOT.startAt);
+    await insertBooking(userId, adjacent, SLOT.endAt, "2030-01-02T12:00:00Z");
+
+    const response = await listRooms(SLOT);
+
+    expect(response.status).toBe(200);
+    expect(
+      response.body.map((room: { name: string; available: boolean }) => [room.name, room.available]),
+    ).toEqual([
+      ["A occupée", false],
+      ["B annulée", true],
+      ["C créneaux adjacents", true],
+      ["D libre", true],
+    ]);
+  });
+
+  it("TI68 combine le créneau avec les filtres de capacité et d'équipement", async () => {
+    await seedRooms();
+
+    const response = await listRooms({ ...SLOT, minCapacity: "12", amenity: "tableau blanc" });
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual([
+      expect.objectContaining({ name: "Salle Grace Hopper", available: true }),
+    ]);
+  });
+
+  it("TS62 indique qu'une salle est occupée sans révéler qui l'a réservée ni quand", async () => {
+    const userId = await insertUser(pool, "alice");
+    const roomId = await insertRoom(pool, "Salle réservée");
+    await insertBooking(userId, roomId, SLOT.startAt, SLOT.endAt);
+
+    const response = await listRooms(SLOT);
+
+    expect(response.body).toEqual([
+      { id: roomId, name: "Salle réservée", capacity: 10, amenities: [], available: false },
+    ]);
   });
 });
