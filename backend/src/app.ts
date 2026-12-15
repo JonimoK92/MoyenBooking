@@ -2,9 +2,11 @@ import express from "express";
 import { authenticate } from "./middleware/authenticate";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler";
 import { createBookingRepository, type Queryable } from "./repositories/bookingRepository";
+import { createRoomRepository } from "./repositories/roomRepository";
 import { createUserRepository } from "./repositories/userRepository";
 import { createAuthRouter } from "./routes/auth";
 import { createBookingRouter } from "./routes/bookings";
+import { createRoomRouter } from "./routes/rooms";
 import { createAuthService } from "./services/authService";
 import { createBookingService } from "./services/bookingService";
 
@@ -29,6 +31,8 @@ export function createApp({ db, jwtSecret, now }: AppDependencies) {
   app.use("/api/auth", createAuthRouter(authService));
 
   const bookingService = createBookingService(createBookingRepository(db), now);
+  const roomRouter = createRoomRouter(createRoomRepository(db));
+  app.use("/api/rooms", authenticate(jwtSecret), roomRouter);
   app.use("/api/bookings", authenticate(jwtSecret), createBookingRouter(bookingService));
 
   app.use(notFoundHandler);
