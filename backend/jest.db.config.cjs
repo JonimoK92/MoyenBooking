@@ -1,4 +1,4 @@
-// Tests that need the PostgreSQL test database (DATABASE_TEST_URL, name ending in _test).
+// Tests nécessitant la base de test PostgreSQL (DATABASE_TEST_URL, nom terminé par _test).
 module.exports = {
   preset: "ts-jest",
   testEnvironment: "node",

@@ -19,8 +19,8 @@ function bearer(token: string) {
   return `Bearer ${token}`;
 }
 
-describe("Booking API security", () => {
-  it("TS30 rejects a booking without an Authorization header before reaching the database", async () => {
+describe("Sécurité de l'API de réservation", () => {
+  it("TS30 refuse une réservation sans en-tête Authorization avant d'atteindre la base", async () => {
     const db = createUnreachableDatabase();
 
     const response = await request(createTestApp({ db })).post("/api/bookings").send(validBody);
@@ -30,7 +30,7 @@ describe("Booking API security", () => {
     expect(db.query).not.toHaveBeenCalled();
   });
 
-  it("TS31 rejects an authorization scheme other than Bearer", async () => {
+  it("TS31 refuse un schéma d'autorisation autre que Bearer", async () => {
     const response = await request(createTestApp())
       .post("/api/bookings")
       .auth("demo-user", generateTestSecret(), { type: "basic" })
@@ -39,7 +39,7 @@ describe("Booking API security", () => {
     expect(response.status).toBe(401);
   });
 
-  it("TS32 rejects a token signed with another secret", async () => {
+  it("TS32 refuse un jeton signé avec un autre secret", async () => {
     const forged = signAccessToken(randomUUID(), generateTestSecret());
 
     const response = await request(createTestApp())
@@ -50,7 +50,7 @@ describe("Booking API security", () => {
     expect(response.status).toBe(401);
   });
 
-  it('TS33 rejects an unsigned token using the "none" algorithm', async () => {
+  it('TS33 refuse un jeton non signé utilisant l\'algorithme "none"', async () => {
     const unsigned = jwt.sign({ sub: randomUUID() }, "", { algorithm: "none" });
 
     const response = await request(createTestApp())
@@ -61,7 +61,7 @@ describe("Booking API security", () => {
     expect(response.status).toBe(401);
   });
 
-  it("TS34 rejects an expired token", async () => {
+  it("TS34 refuse un jeton expiré", async () => {
     const expired = jwt.sign(
       { sub: randomUUID(), exp: Math.floor(Date.now() / 1000) - 60 },
       TEST_JWT_SECRET,
@@ -76,7 +76,7 @@ describe("Booking API security", () => {
     expect(response.status).toBe(401);
   });
 
-  it("TS35 rejects a correctly signed token whose subject is not a user id", async () => {
+  it("TS35 refuse un jeton bien signé dont le sujet n'est pas un identifiant utilisateur", async () => {
     const token = jwt.sign({ sub: "admin' OR '1'='1" }, TEST_JWT_SECRET, { algorithm: "HS256" });
 
     const response = await request(createTestApp())
@@ -87,7 +87,7 @@ describe("Booking API security", () => {
     expect(response.status).toBe(401);
   });
 
-  it("TS36 refuses a userId in the body so nobody can book on behalf of another user", async () => {
+  it("TS36 refuse un userId dans le corps pour que personne ne réserve à la place d'un autre", async () => {
     const db = createUnreachableDatabase();
 
     const response = await request(createTestApp({ db }))
@@ -100,7 +100,7 @@ describe("Booking API security", () => {
     expect(db.query).not.toHaveBeenCalled();
   });
 
-  it("TS37 rejects an SQL injection attempt in roomId before reaching the database", async () => {
+  it("TS37 refuse une tentative d'injection SQL dans roomId avant d'atteindre la base", async () => {
     const db = createUnreachableDatabase();
 
     const response = await request(createTestApp({ db }))
@@ -112,7 +112,7 @@ describe("Booking API security", () => {
     expect(db.query).not.toHaveBeenCalled();
   });
 
-  it("TS38 rejects a request body larger than 10 kB", async () => {
+  it("TS38 refuse un corps de requête de plus de 10 ko", async () => {
     const response = await request(createTestApp())
       .post("/api/bookings")
       .set("Authorization", bearer(signAccessToken(randomUUID(), TEST_JWT_SECRET)))
@@ -122,7 +122,7 @@ describe("Booking API security", () => {
     expect(response.status).toBe(413);
   });
 
-  it("TS39 hides internal database errors behind a generic 500 response", async () => {
+  it("TS39 masque les erreurs internes de la base derrière une réponse 500 générique", async () => {
     const internalMessage = 'password authentication failed for user "moyenbooking_admin"';
     const db = { query: jest.fn().mockRejectedValue(new Error(internalMessage)) };
     const consoleError = jest.spyOn(console, "error").mockImplementation(() => undefined);
@@ -140,11 +140,40 @@ describe("Booking API security", () => {
     expect(response.text).not.toContain("moyenbooking_admin");
   });
 
-  it("TS40 requires authentication to check a room's availability", async () => {
+  it("TS40 exige une authentification pour vérifier la disponibilité d'une salle", async () => {
     const response = await request(createTestApp())
       .get("/api/bookings/availability")
       .query(validBody);
 
     expect(response.status).toBe(401);
+  });
+
+  it("TS41 exige une authentification pour lister ses réservations", async () => {
+    const db = createUnreachableDatabase();
+
+    const response = await request(createTestApp({ db })).get("/api/bookings/me");
+
+    expect(response.status).toBe(401);
+    expect(db.query).not.toHaveBeenCalled();
+  });
+
+  it("TS42 exige une authentification pour annuler une réservation", async () => {
+    const db = createUnreachableDatabase();
+
+    const response = await request(createTestApp({ db })).delete(`/api/bookings/${randomUUID()}`);
+
+    expect(response.status).toBe(401);
+    expect(db.query).not.toHaveBeenCalled();
+  });
+
+  it("TS43 refuse un identifiant de réservation non UUID avant d'atteindre la base", async () => {
+    const db = createUnreachableDatabase();
+
+    const response = await request(createTestApp({ db }))
+      .delete("/api/bookings/1%20OR%201=1")
+      .set("Authorization", bearer(signAccessToken(randomUUID(), TEST_JWT_SECRET)));
+
+    expect(response.status).toBe(400);
+    expect(db.query).not.toHaveBeenCalled();
   });
 });

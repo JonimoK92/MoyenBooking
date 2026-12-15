@@ -15,6 +15,7 @@ export interface Booking {
   startAt: Date;
   endAt: Date;
   createdAt: Date;
+  cancelledAt: Date | null;
 }
 
 export interface AvailabilityResult {
@@ -27,12 +28,20 @@ export type CreateBookingResult =
   | { status: "room_not_found" }
   | { status: "slot_taken" };
 
+export type CancelBookingResult =
+  | { status: "cancelled"; booking: Booking }
+  | { status: "not_found" }
+  | { status: "already_cancelled" }
+  | { status: "already_started" };
+
 export interface BookingRepository {
   checkAvailability(roomId: string, slot: TimeSlot): Promise<AvailabilityResult>;
   create(userId: string, roomId: string, slot: TimeSlot): Promise<CreateBookingResult>;
+  listByUser(userId: string): Promise<Booking[]>;
+  cancel(userId: string, bookingId: string, now: Date): Promise<CancelBookingResult>;
 }
 
-// SQLSTATE raised by the bookings_no_overlap exclusion constraint.
+// SQLSTATE levé par la contrainte d'exclusion bookings_no_overlap.
 const EXCLUSION_VIOLATION = "23P01";
 
 interface BookingRow {
@@ -43,6 +52,22 @@ interface BookingRow {
   start_at: Date;
   end_at: Date;
   created_at: Date;
+  cancelled_at: Date | null;
+}
+
+const BOOKING_COLUMNS = "id, user_id, room_id, start_at, end_at, created_at, cancelled_at";
+
+function toBooking(row: BookingRow): Booking {
+  return {
+    id: row.id,
+    userId: row.user_id,
+    roomId: row.room_id,
+    roomName: row.room_name,
+    startAt: row.start_at,
+    endAt: row.end_at,
+    createdAt: row.created_at,
+    cancelledAt: row.cancelled_at,
+  };
 }
 
 function isExclusionViolation(error: unknown): boolean {
@@ -73,13 +98,13 @@ export function createBookingRepository(db: Queryable): BookingRepository {
 
     async create(userId, roomId, slot) {
       try {
-        // The INSERT ... SELECT inserts nothing when the room does not exist.
-        // Overlaps are rejected by the database constraint, even under concurrency.
+        // L'INSERT ... SELECT n'insère rien si la salle n'existe pas.
+        // Les chevauchements sont refusés par la contrainte de la base, même en cas de concurrence.
         const result = await db.query<BookingRow>(
           `WITH inserted AS (
              INSERT INTO bookings (user_id, room_id, start_at, end_at)
              SELECT $1, rooms.id, $3, $4 FROM rooms WHERE rooms.id = $2
-             RETURNING id, user_id, room_id, start_at, end_at, created_at
+             RETURNING ${BOOKING_COLUMNS}
            )
            SELECT inserted.*, rooms.name AS room_name
            FROM inserted JOIN rooms ON rooms.id = inserted.room_id`,
@@ -87,28 +112,55 @@ export function createBookingRepository(db: Queryable): BookingRepository {
         );
 
         const row = result.rows[0];
-        if (!row) {
-          return { status: "room_not_found" };
-        }
-
-        return {
-          status: "created",
-          booking: {
-            id: row.id,
-            userId: row.user_id,
-            roomId: row.room_id,
-            roomName: row.room_name,
-            startAt: row.start_at,
-            endAt: row.end_at,
-            createdAt: row.created_at,
-          },
-        };
+        return row ? { status: "created", booking: toBooking(row) } : { status: "room_not_found" };
       } catch (error) {
         if (isExclusionViolation(error)) {
           return { status: "slot_taken" };
         }
         throw error;
       }
+    },
+
+    async listByUser(userId) {
+      const result = await db.query<BookingRow>(
+        `SELECT bookings.*, rooms.name AS room_name
+         FROM bookings JOIN rooms ON rooms.id = bookings.room_id
+         WHERE bookings.user_id = $1
+         ORDER BY bookings.start_at DESC, bookings.created_at DESC`,
+        [userId],
+      );
+      return result.rows.map(toBooking);
+    },
+
+    async cancel(userId, bookingId, now) {
+      // Un seul UPDATE conditionnel : propriétaire, "pas encore annulée" et "pas encore commencée"
+      // sont vérifiés de façon atomique, donc deux annulations simultanées ne peuvent pas réussir toutes les deux.
+      const updated = await db.query<BookingRow>(
+        `WITH cancelled AS (
+           UPDATE bookings SET cancelled_at = $3
+           WHERE id = $1 AND user_id = $2 AND cancelled_at IS NULL AND start_at > $3
+           RETURNING ${BOOKING_COLUMNS}
+         )
+         SELECT cancelled.*, rooms.name AS room_name
+         FROM cancelled JOIN rooms ON rooms.id = cancelled.room_id`,
+        [bookingId, userId, now],
+      );
+
+      if (updated.rows[0]) {
+        return { status: "cancelled", booking: toBooking(updated.rows[0]) };
+      }
+
+      // Explique le refus. La réservation d'un autre utilisateur est signalée comme introuvable
+      // pour ne pas révéler son existence.
+      const existing = await db.query<{ cancelled: boolean }>(
+        "SELECT cancelled_at IS NOT NULL AS cancelled FROM bookings WHERE id = $1 AND user_id = $2",
+        [bookingId, userId],
+      );
+      const row = existing.rows[0];
+      if (!row) {
+        return { status: "not_found" };
+      }
+      return row.cancelled ? { status: "already_cancelled" } : { status: "already_started" };
     },
   };
 }

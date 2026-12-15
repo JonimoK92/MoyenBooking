@@ -5,7 +5,7 @@ import { HttpError } from "../errors";
 
 const BEARER_PATTERN = /^Bearer ([A-Za-z0-9._-]+)$/;
 
-/** Requires a valid "Authorization: Bearer <jwt>" header and sets request.user from it. */
+/** Exige un en-tête "Authorization: Bearer <jwt>" valide et en déduit request.user. */
 export function authenticate(jwtSecret: string): RequestHandler {
   return (request, _response, next) => {
     const match = BEARER_PATTERN.exec(request.headers.authorization ?? "");

@@ -7,8 +7,8 @@ function parse(body: unknown) {
   return createBookingSchema.safeParse(body);
 }
 
-describe("Booking request validation", () => {
-  it("TU30 accepts a valid slot and converts the dates to Date objects", () => {
+describe("Validation des demandes de réservation", () => {
+  it("TU30 accepte un créneau valide et convertit les dates en objets Date", () => {
     const result = parse({
       roomId,
       startAt: "2030-01-02T10:00:00+01:00",
@@ -20,7 +20,7 @@ describe("Booking request validation", () => {
     expect(result.data?.endAt.toISOString()).toBe("2030-01-02T10:00:00.000Z");
   });
 
-  it("TU31 rejects a zero-length slot", () => {
+  it("TU31 refuse un créneau de durée nulle", () => {
     const result = parse({
       roomId,
       startAt: "2030-01-02T10:00:00Z",
@@ -31,7 +31,7 @@ describe("Booking request validation", () => {
     expect(result.error?.issues[0].path).toEqual(["endAt"]);
   });
 
-  it("TU32 rejects a slot that ends before it starts", () => {
+  it("TU32 refuse un créneau qui finit avant de commencer", () => {
     const result = parse({
       roomId,
       startAt: "2030-01-02T11:00:00Z",
@@ -41,7 +41,7 @@ describe("Booking request validation", () => {
     expect(result.success).toBe(false);
   });
 
-  it("TU33 rejects a date without a time zone offset", () => {
+  it("TU33 refuse une date sans fuseau horaire", () => {
     const result = parse({
       roomId,
       startAt: "2030-01-02T10:00:00",
@@ -51,7 +51,7 @@ describe("Booking request validation", () => {
     expect(result.success).toBe(false);
   });
 
-  it("TU34 rejects a room id that is not a UUID", () => {
+  it("TU34 refuse un identifiant de salle qui n'est pas un UUID", () => {
     const result = parse({
       roomId: "42",
       startAt: "2030-01-02T10:00:00Z",
@@ -61,7 +61,7 @@ describe("Booking request validation", () => {
     expect(result.success).toBe(false);
   });
 
-  it("TU35 rejects a userId field so the booker cannot be chosen by the client", () => {
+  it("TU35 refuse un champ userId pour que le client ne puisse pas choisir qui réserve", () => {
     const result = parse({
       roomId,
       userId: randomUUID(),

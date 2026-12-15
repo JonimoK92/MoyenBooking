@@ -2,17 +2,17 @@ import { randomBytes } from "node:crypto";
 import { createApp, type AppDependencies } from "../../src/app";
 import type { Queryable } from "../../src/repositories/bookingRepository";
 
-/** Random secret generated for each test run: no secret value is stored in the repository. */
+/** Secret aléatoire généré à chaque exécution : aucune valeur secrète n'est stockée dans le dépôt. */
 export function generateTestSecret(): string {
   return randomBytes(32).toString("hex");
 }
 
 export const TEST_JWT_SECRET = generateTestSecret();
 
-/** Fixed clock so "future slot" rules never depend on when the tests run. */
+/** Horloge figée pour que les règles de "créneau futur" ne dépendent pas du moment où les tests tournent. */
 export const TEST_NOW = new Date("2030-01-01T00:00:00.000Z");
 
-/** A database stub whose query fails the test if the request ever reaches it. */
+/** Base factice dont query fait échouer le test si la requête l'atteint. */
 export function createUnreachableDatabase(): Queryable & { query: jest.Mock } {
   return {
     query: jest.fn(() => {

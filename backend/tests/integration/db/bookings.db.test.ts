@@ -10,7 +10,7 @@ import {
   insertUser,
 } from "../../helpers/testDatabase";
 
-// TEST_NOW is 2030-01-01T00:00:00Z, so every slot below is in the future.
+// TEST_NOW vaut 2030-01-01T00:00:00Z : tous les créneaux ci-dessous sont dans le futur.
 const slot = (startHour: number, endHour: number) => ({
   startAt: `2030-01-02T${String(startHour).padStart(2, "0")}:00:00.000Z`,
   endAt: `2030-01-02T${String(endHour).padStart(2, "0")}:00:00.000Z`,
@@ -52,8 +52,8 @@ async function countActiveBookings(): Promise<number> {
   return Number(rows[0].count);
 }
 
-describe("Booking a room (PostgreSQL test database)", () => {
-  it("TI30 creates a booking for the authenticated user and returns it", async () => {
+describe("Réserver une salle (base de test PostgreSQL)", () => {
+  it("TI30 crée une réservation pour l'utilisateur connecté et la renvoie", async () => {
     const response = await book({ roomId, ...slot(10, 11) });
 
     expect(response.status).toBe(201);
@@ -70,7 +70,7 @@ describe("Booking a room (PostgreSQL test database)", () => {
     expect(rows).toEqual([{ user_id: userId }]);
   });
 
-  it("TI31 refuses a booking that overlaps an existing one with 409", async () => {
+  it("TI31 refuse en 409 une réservation qui chevauche une réservation existante", async () => {
     await book({ roomId, ...slot(10, 12) }).expect(201);
 
     const response = await book({ roomId, ...slot(11, 13) });
@@ -80,7 +80,7 @@ describe("Booking a room (PostgreSQL test database)", () => {
     expect(await countActiveBookings()).toBe(1);
   });
 
-  it("TI32 accepts an adjacent slot that starts exactly when the previous one ends", async () => {
+  it("TI32 accepte un créneau adjacent qui commence exactement à la fin du précédent", async () => {
     await book({ roomId, ...slot(10, 11) }).expect(201);
 
     const response = await book({ roomId, ...slot(11, 12) });
@@ -89,7 +89,7 @@ describe("Booking a room (PostgreSQL test database)", () => {
     expect(await countActiveBookings()).toBe(2);
   });
 
-  it("TI33 refuses a slot that fully contains an existing booking", async () => {
+  it("TI33 refuse un créneau qui englobe entièrement une réservation existante", async () => {
     await book({ roomId, ...slot(11, 12) }).expect(201);
 
     const response = await book({ roomId, ...slot(10, 13) });
@@ -97,7 +97,7 @@ describe("Booking a room (PostgreSQL test database)", () => {
     expect(response.status).toBe(409);
   });
 
-  it("TI34 accepts the same slot in another room", async () => {
+  it("TI34 accepte le même créneau dans une autre salle", async () => {
     const otherRoomId = await insertRoom(pool, "Salle Lovelace", 4);
     await book({ roomId, ...slot(10, 11) }).expect(201);
 
@@ -106,7 +106,7 @@ describe("Booking a room (PostgreSQL test database)", () => {
     expect(response.status).toBe(201);
   });
 
-  it("TI35 lets a cancelled booking free its slot", async () => {
+  it("TI35 libère le créneau d'une réservation annulée", async () => {
     const first = await book({ roomId, ...slot(10, 11) }).expect(201);
     await pool.query("UPDATE bookings SET cancelled_at = now() WHERE id = $1", [first.body.id]);
 
@@ -115,7 +115,7 @@ describe("Booking a room (PostgreSQL test database)", () => {
     expect(response.status).toBe(201);
   });
 
-  it("TI36 returns 404 for a room that does not exist", async () => {
+  it("TI36 renvoie 404 pour une salle inexistante", async () => {
     const response = await book({ roomId: randomUUID(), ...slot(10, 11) });
 
     expect(response.status).toBe(404);
@@ -123,7 +123,7 @@ describe("Booking a room (PostgreSQL test database)", () => {
     expect(await countActiveBookings()).toBe(0);
   });
 
-  it("TI37 refuses a slot in the past without storing it", async () => {
+  it("TI37 refuse un créneau passé sans l'enregistrer", async () => {
     const response = await book({
       roomId,
       startAt: "2029-12-31T10:00:00Z",
@@ -135,7 +135,7 @@ describe("Booking a room (PostgreSQL test database)", () => {
     expect(await countActiveBookings()).toBe(0);
   });
 
-  it("TI38 reports availability before and after a booking", async () => {
+  it("TI38 indique la disponibilité avant et après une réservation", async () => {
     const check = () =>
       request(app)
         .get("/api/bookings/availability")
@@ -151,7 +151,7 @@ describe("Booking a room (PostgreSQL test database)", () => {
     expect(after.body.available).toBe(false);
   });
 
-  it("TI39 accepts exactly one of 10 simultaneous requests for the same slot", async () => {
+  it("TI39 n'accepte qu'une seule de 10 demandes simultanées sur le même créneau", async () => {
     const otherUsers = await Promise.all(
       Array.from({ length: 9 }, (_, index) => insertUser(pool, `user${index}`)),
     );
