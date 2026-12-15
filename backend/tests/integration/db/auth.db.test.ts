@@ -1,4 +1,4 @@
-import bcrypt from "bcryptjs";
+import bcrypt from "bcrypt";
 import type { Pool } from "pg";
 import request from "supertest";
 import { verifyAccessToken } from "../../../src/auth/tokens";

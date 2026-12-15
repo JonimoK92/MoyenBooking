@@ -103,7 +103,7 @@ L'installation et les variables d'environnement sont décrites dans le [README](
 
 **Pour suspendre les tests :** la base de test est inaccessible, ou une anomalie empêche d'aller plus loin.
 
-**État au 15 décembre 2026 :** le deuxième critère n'est pas rempli : TP04 dépasse son seuil (anomalie A6, gravité moyenne, ouverte). Les trois autres le sont. Les anomalies A1 à A5 sont corrigées.
+**État au 15 décembre 2026 :** les quatre critères sont remplis. Les six anomalies trouvées (A1 à A6) sont corrigées.
 
 ## Tests manuels de l'interface
 
