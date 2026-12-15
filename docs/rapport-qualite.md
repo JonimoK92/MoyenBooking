@@ -54,3 +54,9 @@ Deux enseignements :
 
 1. Automatiser les tests de l'interface.
 2. Lancer les tests automatiquement à chaque pull request.
+
+## 7. Retour d'expérience
+
+Ce projet nous a permis de mieux comprendre l'intérêt des différents types de tests. Le cas des réservations simultanées nous a particulièrement marqués, car une fonctionnalité qui semblait fonctionner correctement en utilisation normale présentait des problèmes lorsque plusieurs utilisateurs réservaient au même moment.
+
+Nous avons également compris l'importance des tests manuels, notamment avec le problème de CORS que nos premiers tests automatisés n'avaient pas détecté. Finalement, ce projet nous a montré que développer une fonctionnalité et s'assurer de sa fiabilité sont deux choses différentes.
