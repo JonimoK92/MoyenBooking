@@ -35,7 +35,7 @@ CREATE TABLE IF NOT EXISTS bookings (
   CONSTRAINT bookings_positive_interval CHECK (end_at > start_at),
   -- Deux réservations actives d'une même salle ne peuvent pas se chevaucher. Les intervalles sont
   -- semi-ouverts ('[)') : des créneaux adjacents comme 10:00-11:00 et 11:00-12:00 sont autorisés.
-  -- Appliqué par PostgreSQL : des requêtes simultanées ne peuvent pas le contourner (SQLSTATE 23P01).
+  -- Appliqué par PostgreSQL : des requêtes simultanées ne peuvent pas le contourner.
   CONSTRAINT bookings_no_overlap EXCLUDE USING gist (
     room_id WITH =,
     tstzrange(start_at, end_at, '[)') WITH &&

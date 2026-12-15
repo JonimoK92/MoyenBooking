@@ -4,10 +4,10 @@
 
 PASS tests/integration/rooms.test.ts
   Routes des salles (sans base de données)
-    √ TI60 liste les salles sans filtre (75 ms)
-    √ TI61 transmet les filtres capacité et équipement en paramètres de requête SQL (12 ms)
-    √ TI62 refuse un filtre invalide avec 400 VALIDATION_ERROR (8 ms)
-    √ TI63 renvoie un instant figé cohérent : l'horloge de test est bien injectée
+    √ TI60 liste les salles sans filtre (37 ms)
+    √ TI61 transmet les filtres capacité et équipement en paramètres de requête SQL (8 ms)
+    √ TI62 refuse un filtre invalide avec 400 VALIDATION_ERROR (6 ms)
+    √ TI63 renvoie un instant figé cohérent : l'horloge de test est bien injectée (1 ms)
 
   console.error
     TypeError: Cannot read properties of undefined (reading 'id')
@@ -42,77 +42,97 @@ PASS tests/integration/rooms.test.ts
 
 PASS tests/security/auth.security.test.ts
   Sécurité de l'authentification
-    √ TS01 ne renvoie jamais le hash du mot de passe dans les réponses d'inscription et de connexion (272 ms)
-    √ TS02 répond de façon identique pour un e-mail inconnu et un mot de passe erroné (235 ms)
-    √ TS03 stocke un hash bcrypt et jamais le mot de passe en clair (204 ms)
-    √ TS04 refuse côté serveur un mot de passe trop court, même sans validation client (8 ms)
-    √ TS05 produit un jeton HS256 dont le sujet est l'identifiant renvoyé (172 ms)
-    √ TS06 refuse un jeton falsifié (sujet modifié) sur une route authentifiée (8 ms)
-    √ TS07 neutralise une tentative d'injection SQL dans l'e-mail sans erreur 500 (8 ms)
-    √ TS08 refuse un corps de plus de 10 ko (12 ms)
-    √ TS09 hache avec un coût bcrypt d'au moins 10 (79 ms)
+    √ TS01 ne renvoie jamais le hash du mot de passe dans les réponses d'inscription et de connexion (290 ms)
+    √ TS02 répond de façon identique pour un e-mail inconnu et un mot de passe erroné (224 ms)
+    √ TS03 stocke un hash bcrypt et jamais le mot de passe en clair (171 ms)
+    √ TS04 refuse côté serveur un mot de passe trop court, même sans validation client (6 ms)
+    √ TS05 produit un jeton HS256 dont le sujet est l'identifiant renvoyé (153 ms)
+    √ TS06 refuse un jeton falsifié (sujet modifié) sur une route authentifiée (6 ms)
+    √ TS07 neutralise une tentative d'injection SQL dans l'e-mail sans erreur 500 (4 ms)
+    √ TS08 refuse un corps de plus de 10 ko (6 ms)
+    √ TS09 hache avec un coût bcrypt d'au moins 10 (69 ms)
 
 PASS tests/integration/auth.test.ts
   Routes d'authentification (sans base de données)
-    √ TI02 inscrit un utilisateur et renvoie 201 avec un jeton et son profil (98 ms)
-    √ TI03 refuse un corps invalide avec 400 VALIDATION_ERROR et le détail des champs (7 ms)
-    √ TI04 refuse un e-mail déjà utilisé avec 409 EMAIL_ALREADY_USED (102 ms)
-    √ TI05 refuse un nom d'utilisateur déjà pris avec 409 USERNAME_ALREADY_USED (92 ms)
-    √ TI06 connecte un utilisateur avec le bon mot de passe grâce à un vrai hash bcrypt (210 ms)
-    √ TI07 refuse des identifiants erronés avec 401 INVALID_CREDENTIALS (181 ms)
-    √ TI08 le jeton obtenu à l'inscription permet d'accéder aux routes authentifiées (83 ms)
-    √ TI09 refuse un corps JSON malformé avec une erreur de requête propre (18 ms)
+    √ TI02 inscrit un utilisateur et renvoie 201 avec un jeton et son profil (110 ms)
+    √ TI03 refuse un corps invalide avec 400 VALIDATION_ERROR et le détail des champs (6 ms)
+    √ TI04 refuse un e-mail déjà utilisé avec 409 EMAIL_ALREADY_USED (79 ms)
+    √ TI05 refuse un nom d'utilisateur déjà pris avec 409 USERNAME_ALREADY_USED (87 ms)
+    √ TI06 connecte un utilisateur avec le bon mot de passe grâce à un vrai hash bcrypt (145 ms)
+    √ TI07 refuse des identifiants erronés avec 401 INVALID_CREDENTIALS (142 ms)
+    √ TI08 le jeton obtenu à l'inscription permet d'accéder aux routes authentifiées (92 ms)
+    √ TI09 refuse un corps JSON malformé avec une erreur de requête propre (7 ms)
 
 PASS tests/security/bookings.security.test.ts
   Sécurité de l'API de réservation
-    √ TS30 refuse une réservation sans en-tête Authorization avant d'atteindre la base (12 ms)
+    √ TS30 refuse une réservation sans en-tête Authorization avant d'atteindre la base (9 ms)
     √ TS31 refuse un schéma d'autorisation autre que Bearer (5 ms)
-    √ TS32 refuse un jeton signé avec un autre secret (5 ms)
-    √ TS33 refuse un jeton non signé utilisant l'algorithme "none" (6 ms)
+    √ TS32 refuse un jeton signé avec un autre secret (4 ms)
+    √ TS33 refuse un jeton non signé utilisant l'algorithme "none" (5 ms)
     √ TS34 refuse un jeton expiré (6 ms)
-    √ TS35 refuse un jeton bien signé dont le sujet n'est pas un identifiant utilisateur (6 ms)
+    √ TS35 refuse un jeton bien signé dont le sujet n'est pas un identifiant utilisateur (5 ms)
     √ TS36 refuse un userId dans le corps pour que personne ne réserve à la place d'un autre (8 ms)
-    √ TS37 refuse une tentative d'injection SQL dans roomId avant d'atteindre la base (6 ms)
+    √ TS37 refuse une tentative d'injection SQL dans roomId avant d'atteindre la base (7 ms)
     √ TS38 refuse un corps de requête de plus de 10 ko (6 ms)
     √ TS39 masque les erreurs internes de la base derrière une réponse 500 générique (7 ms)
-    √ TS40 exige une authentification pour vérifier la disponibilité d'une salle (6 ms)
-    √ TS41 exige une authentification pour lister ses réservations (5 ms)
+    √ TS40 exige une authentification pour vérifier la disponibilité d'une salle (5 ms)
+    √ TS41 exige une authentification pour lister ses réservations (4 ms)
     √ TS42 exige une authentification pour annuler une réservation (5 ms)
-    √ TS43 refuse un identifiant de réservation non UUID avant d'atteindre la base (7 ms)
+    √ TS43 refuse un identifiant de réservation non UUID avant d'atteindre la base (4 ms)
 
 PASS tests/security/rooms.security.test.ts
   Sécurité des routes de salles
-    √ TS60 exige une authentification pour lister les salles (6 ms)
-    √ TS61 refuse un jeton invalide sur la liste des salles (7 ms)
+    √ TS60 exige une authentification pour lister les salles (7 ms)
+    √ TS61 refuse un jeton invalide sur la liste des salles (5 ms)
 
 PASS tests/integration/health.test.ts
   TI01 health endpoint
-    √ returns the API status without starting a server (10 ms)
+    √ returns the API status without starting a server (7 ms)
 
 PASS tests/unit/auth.test.ts
   Jetons d'accès et configuration JWT
     √ TU42 renvoie l'identifiant utilisateur porté par un jeton qu'il a signé (2 ms)
-    √ TU43 refuse un secret JWT de moins de 32 caractères (6 ms)
+    √ TU43 refuse un secret JWT de moins de 32 caractères (5 ms)
 
 PASS tests/unit/authService.test.ts
   Service d'authentification : inscription
-    √ TU14 hache le mot de passe avec bcrypt avant de l'enregistrer (3 ms)
+    √ TU14 hache le mot de passe avec bcrypt avant de l'enregistrer (2 ms)
     √ TU15 renvoie un jeton et l'utilisateur sans jamais exposer le hash (1 ms)
-    √ TU16 refuse un e-mail déjà utilisé avec 409 EMAIL_ALREADY_USED
-    √ TU17 refuse un nom d'utilisateur déjà pris avec 409 USERNAME_ALREADY_USED (1 ms)
+    √ TU16 refuse un e-mail déjà utilisé avec 409 EMAIL_ALREADY_USED (1 ms)
+    √ TU17 refuse un nom d'utilisateur déjà pris avec 409 USERNAME_ALREADY_USED
   Service d'authentification : connexion
-    √ TU18 vérifie le mot de passe contre le hash stocké et renvoie jeton et utilisateur
-    √ TU19 produit un jeton JWT dont le sujet est l'identifiant de l'utilisateur
+    √ TU18 vérifie le mot de passe contre le hash stocké et renvoie jeton et utilisateur (1 ms)
+    √ TU19 produit un jeton JWT dont le sujet est l'identifiant de l'utilisateur (4 ms)
     √ TU20 refuse un mot de passe erroné avec 401 INVALID_CREDENTIALS (1 ms)
-    √ TU21 vérifie quand même le hash même quand l'e-mail est inconnu (temps de réponse identique)
+    √ TU21 vérifie quand même le hash même quand l'e-mail est inconnu (temps de réponse identique) (2 ms)
     √ TU22 donne la même erreur pour e-mail inconnu et mot de passe erroné (pas d'énumération) (1 ms)
+
+PASS tests/unit/bookingService.test.ts
+  Service de réservation : réserver une salle
+    √ TU36 réserve la salle pour l'utilisateur donné et renvoie la réservation enregistrée (2 ms)
+    √ TU37 refuse un créneau qui commence maintenant sans appeler le repository (4 ms)
+    √ TU38 transforme un créneau pris en erreur 409 SLOT_UNAVAILABLE (1 ms)
+    √ TU39 transforme une salle inconnue en erreur 404 ROOM_NOT_FOUND (1 ms)
+    √ TU40 indique qu'un créneau occupé n'est pas disponible (1 ms)
+    √ TU41 renvoie 404 pour une salle inconnue lors de la vérification de disponibilité (1 ms)
+  Statut d'une réservation
+    √ TU44 marque une réservation annulée comme cancelled, même si elle est dans le futur (1 ms)
+    √ TU45 marque comme past une réservation qui finit maintenant (créneau semi-ouvert) (1 ms)
+    √ TU46 marque comme ongoing une réservation qui commence maintenant
+    √ TU47 marque comme upcoming une réservation qui commence plus tard
+  Service de réservation : lister et annuler
+    √ TU48 liste uniquement les réservations de l'appelant et ajoute leur statut (10 ms)
+    √ TU49 annule avec l'identifiant de l'appelant et l'horloge du service (5 ms)
+    √ TU50 transforme une réservation inexistante ou d'un autre en erreur 404 BOOKING_NOT_FOUND (2 ms)
+    √ TU51 refuse une double annulation avec 409 BOOKING_ALREADY_CANCELLED (4 ms)
+    √ TU52 refuse d'annuler une réservation commencée avec 409 BOOKING_ALREADY_STARTED (1 ms)
 
 PASS tests/unit/database.test.ts
   PostgreSQL test database configuration
     √ TU01 accepts a distinct test database whose name ends in _test (1 ms)
-    √ TU02 rejects a test URL that points to the development database (6 ms)
-    √ TU03 rejects a test database without the _test suffix
-    √ TU04 rejects a test URL that uses a non-PostgreSQL protocol
+    √ TU02 rejects a test URL that points to the development database (4 ms)
+    √ TU03 rejects a test database without the _test suffix (1 ms)
+    √ TU04 rejects a test URL that uses a non-PostgreSQL protocol (1 ms)
 
 PASS tests/unit/bookingValidation.test.ts
   Validation des demandes de réservation
@@ -120,13 +140,19 @@ PASS tests/unit/bookingValidation.test.ts
     √ TU31 refuse un créneau de durée nulle (1 ms)
     √ TU32 refuse un créneau qui finit avant de commencer
     √ TU33 refuse une date sans fuseau horaire
-    √ TU34 refuse un identifiant de salle qui n'est pas un UUID
-    √ TU35 refuse un champ userId pour que le client ne puisse pas choisir qui réserve (1 ms)
+    √ TU34 refuse un identifiant de salle qui n'est pas un UUID (1 ms)
+    √ TU35 refuse un champ userId pour que le client ne puisse pas choisir qui réserve
+
+PASS tests/unit/roomValidation.test.ts
+  Validation des filtres de salles
+    √ TU60 accepte une requête sans filtre et une requête avec filtres valides (1 ms)
+    √ TU61 refuse une capacité minimale non entière, nulle ou négative (1 ms)
+    √ TU62 refuse un filtre inconnu ou un équipement vide
 
 PASS tests/unit/authValidation.test.ts
   Validation de l'inscription
     √ TU05 accepte une inscription valide et normalise l'e-mail (minuscules, sans espaces) (1 ms)
-    √ TU06 refuse un nom d'utilisateur de moins de 3 caractères
+    √ TU06 refuse un nom d'utilisateur de moins de 3 caractères (1 ms)
     √ TU07 refuse un nom d'utilisateur de plus de 50 caractères
     √ TU08 refuse une adresse e-mail au format invalide
     √ TU09 refuse un mot de passe de moins de 8 caractères
@@ -136,35 +162,8 @@ PASS tests/unit/authValidation.test.ts
     √ TU12 accepte une connexion valide et normalise l'e-mail
     √ TU13 refuse un mot de passe vide
 
-PASS tests/unit/roomValidation.test.ts
-  Validation des filtres de salles
-    √ TU60 accepte une requête sans filtre et une requête avec filtres valides (2 ms)
-    √ TU61 refuse une capacité minimale non entière, nulle ou négative
-    √ TU62 refuse un filtre inconnu ou un équipement vide
-
-PASS tests/unit/bookingService.test.ts
-  Service de réservation : réserver une salle
-    √ TU36 réserve la salle pour l'utilisateur donné et renvoie la réservation enregistrée (2 ms)
-    √ TU37 refuse un créneau qui commence maintenant sans appeler le repository (1 ms)
-    √ TU38 transforme un créneau pris en erreur 409 SLOT_UNAVAILABLE (1 ms)
-    √ TU39 transforme une salle inconnue en erreur 404 ROOM_NOT_FOUND
-    √ TU53 transforme un interblocage persistant en erreur 503 BOOKING_RETRY_NEEDED
-    √ TU40 indique qu'un créneau occupé n'est pas disponible (1 ms)
-    √ TU41 renvoie 404 pour une salle inconnue lors de la vérification de disponibilité (1 ms)
-  Statut d'une réservation
-    √ TU44 marque une réservation annulée comme cancelled, même si elle est dans le futur
-    √ TU45 marque comme past une réservation qui finit maintenant (créneau semi-ouvert)
-    √ TU46 marque comme ongoing une réservation qui commence maintenant (1 ms)
-    √ TU47 marque comme upcoming une réservation qui commence plus tard
-  Service de réservation : lister et annuler
-    √ TU48 liste uniquement les réservations de l'appelant et ajoute leur statut
-    √ TU49 annule avec l'identifiant de l'appelant et l'horloge du service (1 ms)
-    √ TU50 transforme une réservation inexistante ou d'un autre en erreur 404 BOOKING_NOT_FOUND
-    √ TU51 refuse une double annulation avec 409 BOOKING_ALREADY_CANCELLED
-    √ TU52 refuse d'annuler une réservation commencée avec 409 BOOKING_ALREADY_STARTED (1 ms)
-
 Test Suites: 13 passed, 13 total
-Tests:       87 passed, 87 total
+Tests:       86 passed, 86 total
 Snapshots:   0 total
-Time:        8.72 s
+Time:        5.804 s, estimated 7 s
 Ran all test suites.

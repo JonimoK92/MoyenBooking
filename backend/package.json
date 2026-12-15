@@ -10,7 +10,8 @@
     "db:schema": "tsx src/scripts/apply-schema.ts",
     "db:schema:test": "tsx src/scripts/apply-schema.ts --test",
     "test": "jest --runInBand",
-    "test:db": "jest --runInBand --config jest.db.config.cjs"
+    "test:db": "jest --runInBand --config jest.db.config.cjs",
+    "test:perf": "tsx tests/performance/run.ts"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

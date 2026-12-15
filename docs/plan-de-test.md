@@ -20,7 +20,7 @@ Quatre types de tests sont mis en œuvre, chacun avec au moins dix cas identifi�
 
 | Type | Objectif | Outils | Identifiants | Exécution |
 |---|---|---|---|---|
-| Tests unitaires (TU) | Valider chaque couche isolément : validation Zod, services métier, hachage bcrypt, signature JWT, configuration | Jest + ts-jest, mocks des dépendances | TU01-TU62 (49 cas) | `npm test` |
+| Tests unitaires (TU) | Valider chaque couche isolément : validation Zod, services métier, hachage bcrypt, signature JWT, configuration | Jest + ts-jest, mocks des dépendances | TU01-TU62 (48 cas) | `npm test` |
 | Tests d'intégration (TI) | Valider les interactions entre couches : routes HTTP + services + repositories, puis services + vraie base PostgreSQL | Jest, Supertest ; pour la base : PostgreSQL réel sur la base `_test` | TI01-TI63 (38 cas) | `npm test` (13 cas HTTP) et `npm run test:db` (25 cas base) |
 | Tests de sécurité (TS) | Vérifier les protections : secrets, JWT, autorisation, injection SQL, révélations d'information | Jest + Supertest, mêmes environnements que TI | TS01-TS61 (27 cas) | `npm test` (25 cas) et `npm run test:db` (2 cas) |
 | Tests de performance (TP) | Mesurer la latence et la robustesse sous charge, par route et en montée en charge | k6 (12 scénarios tagués, seuils par cas) | TP01-TP12 | `k6 run backend/perfs/*.perf.js` |
@@ -66,7 +66,7 @@ K6_BASE_URL=http://localhost:3000 k6 run backend/perfs/stress.perf.js
 
 ## 5. Liste des cas de test
 
-### 5.1 Tests unitaires (TU) — 49 cas
+### 5.1 Tests unitaires (TU) — 48 cas
 
 **Configuration de la base (TU01-TU04)**
 
@@ -116,7 +116,7 @@ K6_BASE_URL=http://localhost:3000 k6 run backend/perfs/stress.perf.js
 | TU34 | Refuse un identifiant de salle qui n'est pas un UUID |
 | TU35 | Refuse un champ `userId` pour que le client ne puisse pas choisir qui réserve |
 
-**Service de réservation (TU36-TU53)**
+**Service de réservation (TU36-TU52)**
 
 | ID | Cas |
 |---|---|
@@ -137,7 +137,6 @@ K6_BASE_URL=http://localhost:3000 k6 run backend/perfs/stress.perf.js
 | TU50 | Transforme une réservation inexistante ou d'un autre en erreur 404 `BOOKING_NOT_FOUND` |
 | TU51 | Refuse une double annulation avec 409 `BOOKING_ALREADY_CANCELLED` |
 | TU52 | Refuse d'annuler une réservation commencée avec 409 `BOOKING_ALREADY_STARTED` |
-| TU53 | Transforme un interblocage persistant en erreur 503 `BOOKING_RETRY_NEEDED` |
 
 **Validation des salles (TU60-TU62)**
 
@@ -255,11 +254,13 @@ Les seuils tiennent compte du coût CPU de bcrypt (les routes d'authentification
 
 Chaque requête porte un tag `case` (`TPxx_...`) qui permet à k6 d'évaluer les seuils par cas de test et non sur l'agrégat.
 
+**Suite complémentaire (TP30-TP39)** : le dépôt contient aussi une campagne automatisée `npm run test:perf` ([`backend/tests/performance/`](../backend/tests/performance)) qui vide la base de test, recrée les données, démarre l'API sur un port libre et exécute dix autres scénarios k6 avec échec de la commande si un seuil n'est pas respecté. Les deux campagnes sont indépendantes et complémentaires ; la fiche de tests présente les résultats de TP01-TP12.
+
 ## 6. Traçabilité des exécutions
 
 | Exécution | Export brut |
 |---|---|
-| `npm test` (87 tests : TU, TI01-09, TI60-63, TS) | [`docs/exports/npm-test.txt`](exports/npm-test.txt) |
+| `npm test` (86 tests : TU, TI01-09, TI60-63, TS) | [`docs/exports/npm-test.txt`](exports/npm-test.txt) |
 | `npm run test:db` (27 tests : TI base, TS44-45) | [`docs/exports/test-db.txt`](exports/test-db.txt) |
 | TP01-TP04 (authentification) | [`docs/exports/k6-TP01-TP04-auth.txt`](exports/k6-TP01-TP04-auth.txt) |
 | TP05-TP07 (salles) | [`docs/exports/k6-TP05-TP07-rooms.txt`](exports/k6-TP05-TP07-rooms.txt) |

@@ -2,11 +2,11 @@
 
 ## 1. Vue d'ensemble
 
-L'application EasyBooking (réservation de salles) est couverte par **126 cas de test automatisés**, répartis en quatre familles : 49 tests unitaires, 38 tests d'intégration, 27 tests de sécurité et 12 tests de performance. Au terme de la campagne du 15 décembre 2026, **les 126 cas passent** (détail et preuves dans la [fiche de tests](fiche-de-tests.md), exécutions brutes dans [`docs/exports/`](exports/)).
+L'application EasyBooking (réservation de salles) est couverte par **125 cas de test automatisés**, répartis en quatre familles : 48 tests unitaires, 38 tests d'intégration, 27 tests de sécurité et 12 tests de performance. Une campagne complémentaire automatisée (`npm run test:perf`, dix cas TP30-TP39) existe par ailleurs dans [`backend/tests/performance/`](../backend/tests/performance). Au terme de la campagne du 15 décembre 2026, **les 125 cas passent** (détail et preuves dans la [fiche de tests](fiche-de-tests.md), exécutions brutes dans [`docs/exports/`](exports/)).
 
 | Famille | Outils | Cas | Résultat |
 |---|---|---|---|
-| Unitaires | Jest, mocks | 49 | 100 % |
+| Unitaires | Jest, mocks | 48 | 100 % |
 | Intégration | Supertest ; PostgreSQL réel pour la base | 38 | 100 % |
 | Sécurité | Supertest, jetons manipulés | 27 | 100 % |
 | Performance | k6 v2.4.0 | 12 | 100 % |
@@ -22,7 +22,7 @@ L'application EasyBooking (réservation de salles) est couverte par **126 cas de
 
 La campagne a détecté une anomalie que les tests unitaires ne pouvaient pas voir : lors de créations simultanées sur le même créneau (TI39), les requêtes perdantes recevaient **500 au lieu de 409**. La cause était un interblocage PostgreSQL dans l'index de la contrainte d'exclusion : deux transactions s'attendaient mutuellement et étaient annulées, et l'erreur SQLSTATE 40P01 remontait non traduite.
 
-Le correctif (verrou `FOR UPDATE` sur la salle dans la même requête d'insertion, plus une seule tentative supplémentaire en cas d'interblocage résiduel, traduite en 503 `BOOKING_RETRY_NEEDED`) a été validé par réexécution complète : TI39 passe désormais en 0,3 s. C'est l'illustration directe de l'intérêt des tests de concurrence : la contrainte en base empêchait toute donnée corrompue, mais l'expérience de l'utilisateur restait dégradée.
+Le correctif retenu verrouille la ligne de la salle (`FOR NO KEY UPDATE`) dans la requête d'insertion — les réservations d'une même salle passent l'une après l'autre, donc aucun interblocage n'est plus possible — et utilise `ON CONFLICT ON CONSTRAINT bookings_no_overlap DO NOTHING`, qui traduit le conflit en 409 sans lever d'exception (chaque exception ferme la connexion du pool PostgreSQL, ce qui coûtait cher mesuré : p95 de 3 347 ms à environ 100-220 ms sur le cas TP36 de la campagne complémentaire). Le tout a été validé par réexécution complète : TI39 passe désormais en 0,3 s. C'est l'illustration directe de l'intérêt des tests de concurrence : la contrainte en base empêchait toute donnée corrompue, mais l'expérience de l'utilisateur restait dégradée.
 
 ## 4. Limites connues
 
@@ -33,4 +33,4 @@ Le correctif (verrou `FOR UPDATE` sur la salle dans la même requête d'insertio
 
 ## 5. Conclusion
 
-Le socle de tests couvre les quatre familles demandées avec au minimum dix cas par famille (49 / 38 / 27 / 12), exécutables en deux commandes (`npm test`, `npm run test:db`) plus les scénarios k6 documentés dans le README. La chaîne est reproductible : environnement décrit dans le plan de test, cas identifiés par des identifiants stables, exécutions brutes conservées, anomalies tracées avec leur correctif.
+Le socle de tests couvre les quatre familles demandées avec au minimum dix cas par famille (48 / 38 / 27 / 12), exécutables en deux commandes (`npm test`, `npm run test:db`) plus les scénarios k6 documentés dans le README. La chaîne est reproductible : environnement décrit dans le plan de test, cas identifiés par des identifiants stables, exécutions brutes conservées, anomalies tracées avec leur correctif.
